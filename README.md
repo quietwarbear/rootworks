@@ -1,6 +1,6 @@
 # Rootworks
 
-**rootworks.tech** — a place to learn, keep and pass on Black American rootwork as a healing cultural practice: the plants and roots, how communities have traditionally used them, where each practice comes from, and the people who carried it.
+**[rootworkers.tech](https://rootworkers.tech)** — a place to learn, keep and pass on Black American rootwork as a healing cultural practice: the plants and roots, how communities have traditionally used them, where each practice comes from, and the people who carried it.
 
 Rootworks is a heritage and learning tool. It is not a religion, and it is not health care.
 
