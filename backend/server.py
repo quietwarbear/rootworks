@@ -1,93 +1,349 @@
 import asyncio
+import os
+import re
+import logging
+import requests
 from contextlib import suppress
-from fastapi import FastAPI, APIRouter, Query
+from pathlib import Path
+from datetime import datetime, timezone
+from typing import List, Optional
+
+from fastapi import FastAPI, APIRouter, Depends, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING, DESCENDING, IndexModel
-import os
-import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
-
+from pymongo import ASCENDING, IndexModel, ReturnDocument
+from pydantic import BaseModel, Field, field_validator
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
+try:  # launched as `backend.server` (the default)
+    from backend.clerk_auth import clerk_router, require_user
+    from backend.seed_data import PLANTS, LINEAGE, REGIONS
+except ModuleNotFoundError:  # launched from inside backend/ as `server`
+    from clerk_auth import clerk_router, require_user
+    from seed_data import PLANTS, LINEAGE, REGIONS
+
+client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
 
-# One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
 INDEXES: dict[str, list[IndexModel]] = {
-    "status_checks": [
-        IndexModel([("id", ASCENDING)], name="id", unique=True),
-        IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
-    ],
+    "plants": [IndexModel([("slug", ASCENDING)], name="slug", unique=True), IndexModel([("regions", ASCENDING)], name="regions")],
+    "lineage": [IndexModel([("slug", ASCENDING)], name="slug", unique=True)],
+    "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
 }
 
 
 async def ensure_indexes() -> None:
     for collection, models in INDEXES.items():
-        for model in models:  # one at a time so a bad spec skips only itself
+        for model in models:
             try:
                 await db[collection].create_indexes([model])
-            except Exception as exc:  # never block boot on an index; the log line names what to fix
+            except Exception as exc:
                 logging.getLogger(__name__).error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
 
-# Create the main app without a prefix
+
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
+REGION_IDS = {r["id"] for r in REGIONS}
+NO_ID = {"_id": 0}
+
+# Rule: never a health claim. Phrases that present a plant as treatment are refused.
+CLAIM_PATTERNS = re.compile(
+    r"\b(cures?|treats?|heals?|remedy for|good for (your|the)|helps? with|relieves?|prevents?|"
+    r"recommended dose|dosage|you should (take|drink|use)|take \d|drink \d|boosts? (your|the) immun)\b",
+    re.IGNORECASE,
+)
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+def check_no_claims(*texts: str) -> None:
+    for t in texts:
+        m = CLAIM_PATTERNS.search(t or "")
+        if m:
+            raise HTTPException(status_code=422, detail=f"Entries describe history, not health claims. Please rephrase: \"{m.group(0)}\"")
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def nonblank(v: str) -> str:
+    if not v or not v.strip():
+        raise ValueError("is required")
+    return v.strip()
+
+
+class Safety(BaseModel):
+    toxicity: str
+    interactions: str
+    pregnancy: str
+    _v = field_validator("toxicity", "interactions", "pregnancy")(nonblank)
+
+
+class PlantIn(BaseModel):
+    slug: str
+    name: str
+    other_names: List[str] = []
+    botanical_name: str = ""
+    part: str = ""
+    regions: List[str]
+    traditional_use: str
+    lineage: List[str] = []
+    sources: List[str]
+    safety: Safety
+    status: str = "draft"
+    _v = field_validator("slug", "name", "traditional_use")(nonblank)
+
+    @field_validator("sources")
+    @classmethod
+    def need_source(cls, v):
+        v = [s.strip() for s in v if s and s.strip()]
+        if not v:
+            raise ValueError("at least one source is required")
+        return v
+
+    @field_validator("regions")
+    @classmethod
+    def valid_regions(cls, v):
+        if not v or any(r not in REGION_IDS for r in v):
+            raise ValueError("choose at least one known region")
+        return v
+
+    @field_validator("status")
+    @classmethod
+    def valid_status(cls, v):
+        if v not in ("draft", "reviewed"):
+            raise ValueError("status must be draft or reviewed")
+        return v
+
+
+class Plant(PlantIn):
+    updated_at: Optional[str] = None
+
+
+class LineageIn(BaseModel):
+    slug: str
+    title: str
+    region: str
+    summary: str
+    body: str
+    credits: List[str] = []
+    sources: List[str]
+    status: str = "draft"
+    _v = field_validator("slug", "title", "summary", "body")(nonblank)
+
+    @field_validator("sources")
+    @classmethod
+    def need_source(cls, v):
+        v = [s.strip() for s in v if s and s.strip()]
+        if not v:
+            raise ValueError("at least one source is required")
+        return v
+
+    @field_validator("region")
+    @classmethod
+    def valid_region(cls, v):
+        if v not in REGION_IDS:
+            raise ValueError("unknown region")
+        return v
+
+
+class Lineage(LineageIn):
+    updated_at: Optional[str] = None
+
+
+# ---------- roles ----------
+ROLES = ["admin", "member"]
+DEFAULT_ROLE = "member"
+RETIRED_ROLES = {}
+RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
+ENV = "live" if os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_live_") else "preview"
+IN_ENV = {"env": {"$in": [ENV, None]}}
+
+
+def effective_role(role) -> str:
+    role = RETIRED_ROLES.get(role, role)
+    return role if role in ROLES else DEFAULT_ROLE
+
+
+def _is_admin_email(user_id: str) -> bool:
+    admins = {e.strip().lower() for e in os.environ.get("ADMIN_EMAIL", "").split(",") if e.strip()}
+    r = requests.get(f"https://api.clerk.com/v1/users/{user_id}", timeout=10,
+                     headers={"Authorization": f"Bearer {os.environ['CLERK_SECRET_KEY']}", "User-Agent": "emergent-app"})
+    r.raise_for_status()
+    return any(e["email_address"].lower() in admins and (e.get("verification") or {}).get("status") == "verified"
+               for e in r.json()["email_addresses"])
+
+
+async def current_member(user: dict = Depends(require_user)) -> dict:
+    uid = user["user_id"]
+    member = await db.users.find_one({"user_id": uid}, NO_ID)
+    if member is None or not member.get("role"):
+        role = "admin" if await asyncio.to_thread(_is_admin_email, uid) else DEFAULT_ROLE
+        await db.users.update_one({"user_id": uid, "role": {"$in": [None, ""]}}, {"$set": {"role": role}})
+        member = await db.users.find_one_and_update({"user_id": uid}, {"$setOnInsert": {"user_id": uid, "role": role, "created_at": now_iso()}},
+                                                    upsert=True, projection=NO_ID, return_document=ReturnDocument.AFTER)
+    if member.get("env") != ENV:
+        await db.users.update_one({"user_id": uid}, {"$set": {"env": ENV}})
+    return {**member, "env": ENV, "role": effective_role(member["role"])}
+
+
+def require_role(*roles: str):
+    async def check(member: dict = Depends(current_member)) -> dict:
+        if member["role"] not in roles:
+            raise HTTPException(status_code=403, detail="Not allowed")
+        return member
+    return check
+
+
+editor = require_role("admin")
+
+
+@api_router.get("/me")
+async def me(member: dict = Depends(current_member)):
+    return {"user_id": member["user_id"], "role": member["role"]}
+
+
+@api_router.get("/users")
+async def list_users(admin: dict = Depends(editor)):
+    people = await db.users.find(IN_ENV, NO_ID).to_list(1000)
+    return {"roles": [r for r in ROLES if RANK[r] <= RANK[admin["role"]]],
+            "users": [{**p, "role": effective_role(p.get("role"))} for p in people]}
+
+
+class RoleIn(BaseModel):
+    role: str
+
+
+@api_router.patch("/users/{user_id}/role")
+async def set_role(user_id: str, body: RoleIn, admin: dict = Depends(editor)):
+    if body.role not in ROLES or RANK[body.role] > RANK[admin["role"]]:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    target = await db.users.find_one({"user_id": user_id, **IN_ENV}, NO_ID)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    if (effective_role(target.get("role")) == "admin" and body.role != "admin"
+            and await db.users.count_documents({"role": "admin", **IN_ENV}) <= 1):
+        raise HTTPException(status_code=409, detail="Keep at least one admin")
+    await db.users.update_one({"user_id": user_id}, {"$set": {"role": body.role}})
+    return {"user_id": user_id, "role": body.role}
+
+
+# ---------- public library ----------
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Rootworks: cultural and historical information, not medical advice."}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/regions")
+async def regions():
+    return REGIONS
 
-# Include the router in the main app
+
+@api_router.get("/plants", response_model=List[Plant])
+async def list_plants(q: str = "", region: str = "", part: str = "", lineage: str = ""):
+    query: dict = {}
+    if q.strip():
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        # Search names and places only; never by use, so no plant is ever matched to a symptom.
+        query["$or"] = [{"name": rx}, {"other_names": rx}, {"botanical_name": rx}]
+    if region:
+        query["regions"] = region
+    if part:
+        query["part"] = {"$regex": re.escape(part), "$options": "i"}
+    if lineage:
+        query["lineage"] = lineage
+    return await db.plants.find(query, NO_ID).sort("name", 1).to_list(500)
+
+
+@api_router.get("/plants/{slug}", response_model=Plant)
+async def get_plant(slug: str):
+    doc = await db.plants.find_one({"slug": slug}, NO_ID)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Not found")
+    return doc
+
+
+@api_router.get("/lineage", response_model=List[Lineage])
+async def list_lineage(region: str = ""):
+    query = {"region": region} if region else {}
+    return await db.lineage.find(query, NO_ID).sort("title", 1).to_list(200)
+
+
+@api_router.get("/lineage/{slug}", response_model=Lineage)
+async def get_lineage(slug: str):
+    doc = await db.lineage.find_one({"slug": slug}, NO_ID)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Not found")
+    return doc
+
+
+# ---------- editor ----------
+async def _save(coll, slug_old: Optional[str], data: dict):
+    if slug_old is None or data["slug"] != slug_old:
+        if await coll.find_one({"slug": data["slug"]}):
+            raise HTTPException(status_code=409, detail="An entry with this slug already exists")
+    data["updated_at"] = now_iso()
+    if slug_old is None:
+        await coll.insert_one({**data})
+    elif (await coll.replace_one({"slug": slug_old}, data)).matched_count == 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    return data
+
+
+async def _check_lineage_links(slugs: List[str]):
+    found = await db.lineage.count_documents({"slug": {"$in": slugs}})
+    if found != len(set(slugs)):
+        raise HTTPException(status_code=422, detail="One of the linked lineage notes does not exist")
+
+
+@api_router.post("/plants", response_model=Plant)
+async def create_plant(body: PlantIn, _: dict = Depends(editor)):
+    check_no_claims(body.traditional_use)
+    await _check_lineage_links(body.lineage)
+    return await _save(db.plants, None, body.model_dump())
+
+
+@api_router.put("/plants/{slug}", response_model=Plant)
+async def update_plant(slug: str, body: PlantIn, _: dict = Depends(editor)):
+    check_no_claims(body.traditional_use)
+    await _check_lineage_links(body.lineage)
+    return await _save(db.plants, slug, body.model_dump())
+
+
+@api_router.delete("/plants/{slug}")
+async def delete_plant(slug: str, _: dict = Depends(editor)):
+    if (await db.plants.delete_one({"slug": slug})).deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    return {"ok": True}
+
+
+@api_router.post("/lineage", response_model=Lineage)
+async def create_lineage(body: LineageIn, _: dict = Depends(editor)):
+    check_no_claims(body.summary, body.body)
+    return await _save(db.lineage, None, body.model_dump())
+
+
+@api_router.put("/lineage/{slug}", response_model=Lineage)
+async def update_lineage(slug: str, body: LineageIn, _: dict = Depends(editor)):
+    check_no_claims(body.summary, body.body)
+    data = await _save(db.lineage, slug, body.model_dump())
+    if data["slug"] != slug:
+        await db.plants.update_many({"lineage": slug}, {"$set": {"lineage.$": data["slug"]}})
+    return data
+
+
+@api_router.delete("/lineage/{slug}")
+async def delete_lineage(slug: str, _: dict = Depends(editor)):
+    if (await db.lineage.delete_one({"slug": slug})).deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    await db.plants.update_many({"lineage": slug}, {"$pull": {"lineage": slug}})
+    return {"ok": True}
+
+
 app.include_router(api_router)
+app.include_router(clerk_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -97,20 +353,31 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+
+
+async def seed() -> None:
+    # Insert seed entries only once; editor changes are never overwritten.
+    if await db.meta.find_one({"_key": "seeded_v1"}):
+        return
+    for p in PLANTS:
+        await db.plants.update_one({"slug": p["slug"]}, {"$setOnInsert": {**p, "updated_at": now_iso()}}, upsert=True)
+    for n in LINEAGE:
+        await db.lineage.update_one({"slug": n["slug"]}, {"$setOnInsert": {**n, "updated_at": now_iso()}}, upsert=True)
+    await db.meta.insert_one({"_key": "seeded_v1", "at": now_iso()})
+
 
 @app.on_event("startup")
-async def start_index_build():
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+async def startup():
+    app.state.index_task = asyncio.create_task(ensure_indexes())
+    for old, new in RETIRED_ROLES.items():
+        await db.users.update_many({"role": old}, {"$set": {"role": new}})
+    await seed()
+
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    app.state.index_task.cancel()  # stop a build still running before its client closes
+    app.state.index_task.cancel()
     with suppress(asyncio.CancelledError):
         await app.state.index_task
     client.close()

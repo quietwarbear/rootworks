@@ -1,54 +1,45 @@
-import { useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { SignIn, SignUp } from "@clerk/react";
+import { Toaster } from "@/components/ui/sonner";
+import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
+import Layout from "@/components/Layout";
+import Home from "@/pages/Home";
+import Library from "@/pages/Library";
+import PlantDetail from "@/pages/PlantDetail";
+import LineageList from "@/pages/LineageList";
+import LineageDetail from "@/pages/LineageDetail";
+import MapPage from "@/pages/MapPage";
+import Journal from "@/pages/Journal";
+import Book from "@/pages/Book";
+import Editor from "@/pages/Editor";
+import About from "@/pages/About";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+const AuthPage = ({ children }) => <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">{children}</div>;
 
 function App() {
   return (
     <div className="App">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <ClerkAuthProvider>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Home />} />
+              <Route path="library" element={<Library />} />
+              <Route path="library/:slug" element={<PlantDetail />} />
+              <Route path="lineage" element={<LineageList />} />
+              <Route path="lineage/:slug" element={<LineageDetail />} />
+              <Route path="map" element={<MapPage />} />
+              <Route path="journal" element={<Journal />} />
+              <Route path="book" element={<Book />} />
+              <Route path="editor" element={<Editor />} />
+              <Route path="about" element={<About />} />
+              <Route path="sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthPage>} />
+              <Route path="sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthPage>} />
+            </Route>
+          </Routes>
+          <Toaster position="bottom-right" />
+        </ClerkAuthProvider>
       </BrowserRouter>
     </div>
   );

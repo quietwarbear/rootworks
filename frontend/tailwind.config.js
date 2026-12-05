@@ -14,7 +14,17 @@ module.exports = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)'
       },
+      fontFamily: {
+        serif: ['Merriweather', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
       colors: {
+        rw: {
+          bg: '#F9F6EE', surface: '#F2EDE2', paper: '#FCFAF5', ink: '#1C1917', muted: '#57534E',
+          subtle: '#78716C', line: '#D6CEBF', linesoft: '#E7E2D6', moss: '#2D4A3E', mossdark: '#22382F',
+          mosslight: '#E9EFE9', clay: '#9C4221', claydark: '#803318', claytint: '#FDF2EC', ochre: '#B8860B',
+        },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

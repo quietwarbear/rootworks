@@ -1,0 +1,225 @@
+{
+  "project_name": "Rootworks",
+  "tagline": "A living archive of Black American rootwork and botanical heritage as a healing cultural practice",
+  "design_archetype": "ARCHETYPE 1: ORGANIC & EARTHY fused with HISTORICAL FOLIO / BOTANICAL ARCHIVE",
+  "core_aesthetic": "Editorial archival herbarium meets southern Lowcountry oral history room. Warm aged parchment/bone paper, deep moss and soil greens, warm clay/terracotta accents, crisp ink borders, and respectful dignity.",
+  "strict_rules": [
+    "Cultural and historical knowledge, NEVER a health claim or medical advice.",
+    "Cultural, not religious framing.",
+    "Every page features the non-negotiable Disclaimer Banner & Safety Statement.",
+    "No plant entry can exist without verified oral/scholarly Source and explicit Safety Note (toxicity, contraindications, pregnancy).",
+    "Family Journal stays strictly on-device (Local Storage / IndexedDB), with export JSON and import backup.",
+    "Voice note recording via browser MediaRecorder with audio playback and transcription support.",
+    "Printable Family Book view formatted specifically with CSS print styles (@media print page-break rules).",
+    "Admin editor with passcode to add/edit plant entries, enforcing source and safety note validation.",
+    "All interactive elements and informational anchors MUST carry unambiguous data-testid attributes."
+  ],
+  "color_palette": {
+    "theme_mode": "Warm Parchment Light by default (with refined Midnight Soil Dark mode toggle)",
+    "tokens": {
+      "light": {
+        "bg_parchment": "#F9F6EE",
+        "bg_surface": "#F2EDE2",
+        "bg_card": "#FCFAF5",
+        "text_primary": "#1C1917",
+        "text_muted": "#57534E",
+        "text_subtle": "#78716C",
+        "border_ink": "#D6CEBF",
+        "border_subtle": "#E7E2D6",
+        "moss_primary": "#2D4A3E",
+        "moss_hover": "#22382F",
+        "moss_light": "#E9EFE9",
+        "clay_terracotta": "#9C4221",
+        "clay_terracotta_hover": "#803318",
+        "clay_tint": "#FDF2EC",
+        "ochre_accent": "#B8860B",
+        "warning_amber_bg": "#FEF3C7",
+        "warning_amber_border": "#F59E0B",
+        "warning_amber_text": "#78350F"
+      },
+      "dark": {
+        "bg_soil": "#14120E",
+        "bg_surface": "#1C1914",
+        "bg_card": "#24201A",
+        "text_primary": "#F5F2EB",
+        "text_muted": "#A8A29E",
+        "border_ink": "#38332B",
+        "moss_primary": "#4E7A67",
+        "moss_hover": "#5F927D",
+        "clay_terracotta": "#D96E43",
+        "warning_amber_bg": "#2A200F",
+        "warning_amber_border": "#B45309",
+        "warning_amber_text": "#FDE68A"
+      }
+    }
+  },
+  "typography": {
+    "font_genres": {
+      "display_heading": "Merriweather, Georgia, 'Playfair Display', serif",
+      "body_text": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      "archival_mono": "'JetBrains Mono', 'Courier New', monospace"
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-serif font-bold tracking-tight leading-tight",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-serif font-semibold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-serif font-semibold",
+      "h4": "text-lg sm:text-xl font-medium tracking-tight",
+      "body": "text-base leading-relaxed text-stone-700 dark:text-stone-300",
+      "archival_tag": "text-xs font-mono uppercase tracking-[0.2em] font-semibold"
+    }
+  },
+  "visual_enhancers": {
+    "botanical_border": "border border-[#D6CEBF] dark:border-[#38332B]",
+    "archival_card_shadow": "shadow-[0_4px_20px_rgba(45,74,62,0.06)] hover:shadow-[0_8px_28px_rgba(45,74,62,0.12)] transition-shadow duration-300",
+    "safety_badge": "inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-mono font-medium border border-amber-600/30 bg-amber-500/10 text-amber-900 dark:text-amber-200",
+    "lineage_stamp": "inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-mono tracking-wider uppercase border border-emerald-800/20 bg-emerald-800/10 text-emerald-900 dark:text-emerald-300",
+    "ruled_line": "border-t border-[#D6CEBF] dark:border-[#38332B]"
+  },
+  "image_urls": {
+    "botanical_plate_roots": {
+      "url": "https://images.unsplash.com/photo-1726924244999-95eb16972c9d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHwyfHxoZXJiYWwlMjByb290cyUyMGJvdGFuaWNhbCUyMHBsYW50c3xlbnwwfHx8fDE3OTY1MTM3ODl8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Historical black and white botanical root etching illustration",
+      "placement": "Hero section botanical focal point & Library header banner"
+    },
+    "botanical_collection_plate": {
+      "url": "https://images.unsplash.com/photo-1748715712939-6b278c478663?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHw0fHxoZXJiYWwlMjByb290cyUyMGJvdGFuaWNhbCUyMHBsYW50c3xlbnwwfHx8fDE3OTY1MTM3ODl8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Herbarium collection sheet with botanical watercolors",
+      "placement": "Lineage Notes section & Plant detail backdrop"
+    },
+    "southern_live_oak_moss": {
+      "url": "https://images.unsplash.com/photo-1780348545581-a67ed0ce3dec?crop=entropy&cs=srgb&fm=jpg&ixid=M3w0NjAzMzJ8MHwxfHNlYXJjaHwyfHxzb3V0aGVybiUyMGxpdmUlMjBvYWslMjBzcGFuaXNoJTIwbW9zc3xlbnwwfHx8fDE3OTY1MTM3ODl8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Ancient southern live oak draped in Spanish moss in the Lowcountry",
+      "placement": "Lineage Map banner & Cultural lineage origin backdrop"
+    },
+    "dried_herbs_bundle": {
+      "url": "https://images.unsplash.com/photo-1673208126879-18094b40d9cf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzh8MHwxfHNlYXJjaHwyfHxkcmllZCUyMGhlcmJhbCUyMHRlYSUyMHJvb3RzfGVufDB8fHx8MTc5NjUxMzc5NXww&ixlib=rb-4.1.0&q=85",
+      "description": "Sun-dried root fibers and harvested botanical specimens",
+      "placement": "Family Journal banner & Family Book cover"
+    }
+  },
+  "regions_and_lineage": {
+    "key_regions": [
+      {
+        "id": "gullah-geechee",
+        "name": "Lowcountry & Sea Islands (Gullah Geechee)",
+        "states": ["SC", "GA", "FL", "NC"],
+        "ecology": "Salt marshes, maritime oak forests, blackwater rivers",
+        "key_plants": ["Life Everlasting (Rabbit Tobacco)", "Spanish Moss", "Sassafras", "Pine Needle", "Elderberry"],
+        "traditions": "West and Central African botanical retentions; coastal tidal wetland foraging, yard sweeps, sweetgrass coilings"
+      },
+      {
+        "id": "mississippi-delta",
+        "name": "Mississippi River Delta & Black Belt",
+        "states": ["MS", "AR", "AL", "LA"],
+        "ecology": "Alluvial floodplains, bayous, rich delta topsoil",
+        "key_plants": ["High John the Conqueror", "Boneset", "Blackberry Root", "Poke Root (Phytolacca)", "Grave Dirt & Mullein"],
+        "traditions": "Field knowledge passed through plantation quarters; porch-side washes, root-bag amulets (mojo/toby), elder midwives"
+      },
+      {
+        "id": "louisiana-creole",
+        "name": "Louisiana Bayous & Creole Woodlands",
+        "states": ["LA"],
+        "ecology": "Cypress swamps, bayou banks, cane brakes",
+        "key_plants": ["Bay Laurel", "Pecan Leaf", "Little John (Chewing John / Galangal)", "Angelica", "Snake Root"],
+        "traditions": "Creole, French, Spanish, Native Choctaw and West African cross-pollinations; Congo Square oral exchanges, market herb sellers"
+      },
+      {
+        "id": "appalachian-afrolachia",
+        "name": "Afro-Appalachia & Mountain Valleys",
+        "states": ["NC", "VA", "TN", "KY", "WV"],
+        "ecology": "Deciduous mountain slopes, shaded hollows, mineral springs",
+        "key_plants": ["Ginseng", "Yellow Root (Goldenseal)", "Wild Cherry Bark", "Burdock Root", "Slippery Elm"],
+        "traditions": "Black mountain diggers, collaborative herbal knowledge exchanges with Cherokee healers, coal camp remedies and root cellar archives"
+      },
+      {
+        "id": "piedmont-chesapeake",
+        "name": "Piedmont & Chesapeake Tide",
+        "states": ["VA", "MD", "NC"],
+        "ecology": "Clay soils, tidal estuaries, pine barrens",
+        "key_plants": ["Calamus (Sweet Flag)", "Dogwood Bark", "Mullein", "Red Clover", "Catnip"],
+        "traditions": "Harriet Tubman's legendary woodland botanical navigation, herbal teas of tidewater settlements, domestic kitchen rootcraft"
+      }
+    ]
+  },
+  "key_components": [
+    {
+      "name": "DisclaimerBanner",
+      "path": "src/components/DisclaimerBanner.js",
+      "purpose": "Prominent, persistent archival notice across every route: 'Rootworks documents Black American rootwork as historical cultural heritage. This site never provides medical claims, diagnoses, or health advice.'"
+    },
+    {
+      "name": "NavigationHeader",
+      "path": "src/components/NavigationHeader.js",
+      "purpose": "Top navigation bar with brand emblem, links (Library, Lineage Notes, Regional Map, Family Journal, Family Book, Admin), search shortcut, and dark/light mode toggle."
+    },
+    {
+      "name": "PlantLibrary",
+      "path": "src/components/PlantLibrary.js",
+      "purpose": "Searchable and filterable plant herbarium with 24+ curated plants. Filters by Region, Botanical Type (Root, Bark, Leaf, Herb), and Lineage Connection. Highlights Safety and Cultural Source on every card."
+    },
+    {
+      "name": "PlantDetailModalOrPage",
+      "path": "src/components/PlantDetail.js",
+      "purpose": "Complete botanical folio: Latin name, folk names, historical traditional practice (narrated strictly as history), regional lineage ties, verbatim scholarship/oral history citation, and highlighted amber safety warning box."
+    },
+    {
+      "name": "LineageNotes",
+      "path": "src/components/LineageNotes.js",
+      "purpose": "5 deep lineage essays honoring regional lineages, published scholarship (Faith Mitchell, Judith Carney, William Grime, Zora Neale Hurston, Lucretia VanDyke), and elder oral history archives."
+    },
+    {
+      "name": "LineageMap",
+      "path": "src/components/LineageMap.js",
+      "purpose": "Stylized interactive vector SVG map of the US South/Southeastern botanical corridors. Clicking regions reveals cultural lineages, flora, and historical context without any external tile dependencies."
+    },
+    {
+      "name": "FamilyJournal",
+      "path": "src/components/FamilyJournal.js",
+      "purpose": "Private, local-first rootwork memory keeping. Form to record: Plant/Practice, Who taught it (Grandmother, Uncle, Elder), Story/Memory, Date, and live Voice Audio Recording via MediaRecorder. Stores in LocalStorage. JSON Export & Import."
+    },
+    {
+      "name": "FamilyBookPrintView",
+      "path": "src/components/FamilyBookPrintView.js",
+      "purpose": "Parchment-styled, beautifully typeset family keepsake book generating a printable booklet layout with cover page, elder dedication, family journal entries, linked plant references, and print button."
+    },
+    {
+      "name": "AdminEditor",
+      "path": "src/components/AdminEditor.js",
+      "purpose": "Secure modal/page for curators to add or edit plant records. Strictly validates that both 'Source' and 'Safety Note' are non-empty before allowing submission."
+    }
+  ],
+  "testing_attributes": {
+    "rule": "Every button, link, search input, filter toggle, modal trigger, export button, and recording trigger MUST have descriptive kebab-case data-testid attributes.",
+    "examples": [
+      "data-testid='global-disclaimer-banner'",
+      "data-testid='nav-link-library'",
+      "data-testid='nav-link-lineage'",
+      "data-testid='nav-link-map'",
+      "data-testid='nav-link-journal'",
+      "data-testid='nav-link-book'",
+      "data-testid='plant-search-input'",
+      "data-testid='plant-filter-region'",
+      "data-testid='plant-card-{slug}'",
+      "data-testid='plant-safety-warning'",
+      "data-testid='plant-source-citation'",
+      "data-testid='journal-record-audio-button'",
+      "data-testid='journal-save-entry-button'",
+      "data-testid='journal-export-json-button'",
+      "data-testid='journal-import-input'",
+      "data-testid='print-family-book-button'",
+      "data-testid='admin-login-button'",
+      "data-testid='admin-save-plant-button'"
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Read /app/design_guidelines.json completely before writing UI code.",
+    "Rootworks has two ironclad cultural principles: 1) Cultural and historical, not religious; 2) Never make health claims or medical advice. Enforce this in copy and disclaimers.",
+    "Store plants data in a rich local dataset (24+ plants) in `src/data/plantsData.js` with complete folk names, botanical Latin names, region, historical practice text, lineage link, verified scholarly/oral source, and comprehensive safety note (toxicity, pregnancy, interactions).",
+    "Admin actions can persist custom additions to localStorage or state so users can test adding plants seamlessly.",
+    "Family Journal must implement voice note recording via HTML5 MediaRecorder API, storing the audio blob as base64 in localStorage so users can play back an elder's voice directly.",
+    "Provide sample journal memories pre-populated so the Family Journal and Family Book look gorgeous immediately.",
+    "For the Lineage Map, build an elegant interactive SVG map showing the Lowcountry, Mississippi Delta, Louisiana Bayou, Afro-Appalachia, and Piedmont/Chesapeake with interactive clickable hotspots and detailed regional cards.",
+    "Provide a dedicated Print view with clean print media queries (@media print) for the Family Book.",
+    "Always use .js or .jsx files (not .tsx) as configured in this repository."
+  ]
+}
