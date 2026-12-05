@@ -16,9 +16,11 @@ const inputCls = "w-full bg-rw-paper border border-rw-line px-3 py-2.5 text-sm f
 
 const EntryForm = ({ initial, plants, onSave, onCancel }) => {
   const [e, setE] = useState(initial);
+  const [busy, setBusy] = useState(false);
   const set = (k) => (ev) => setE({ ...e, [k]: ev.target.value });
   const submit = (ev) => {
     ev.preventDefault();
+    if (busy) return toast.error("Stop the recording before saving");
     if (!e.title.trim()) return toast.error("Write what was done first");
     onSave(e);
   };
@@ -42,11 +44,11 @@ const EntryForm = ({ initial, plants, onSave, onCancel }) => {
         <span className="rw-tag text-rw-subtle">Voices</span>
         <div className="mt-2 space-y-2">
           {e.recordings.map((r, i) => <AudioClip key={r.id} rec={r} testid={`journal-form-recording-${i}`} onDelete={() => setE({ ...e, recordings: e.recordings.filter((x) => x.id !== r.id) })} />)}
-          <VoiceRecorder onRecorded={(r) => setE((cur) => ({ ...cur, recordings: [...cur.recordings, r] }))} />
+          <VoiceRecorder onBusy={setBusy} onRecorded={(r) => setE((cur) => ({ ...cur, recordings: [...cur.recordings, r] }))} />
         </div>
       </div>
       <div className="flex gap-3 pt-2">
-        <button type="submit" data-testid="journal-save-entry-button" className="bg-rw-moss text-rw-bg px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-rw-mossdark transition-colors">Save to this device</button>
+        <button type="submit" data-testid="journal-save-entry-button" disabled={busy} className="disabled:opacity-40 bg-rw-moss text-rw-bg px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-rw-mossdark transition-colors">Save to this device</button>
         <button type="button" data-testid="journal-cancel-button" onClick={onCancel} className="px-5 py-2.5 text-sm text-rw-muted hover:text-rw-ink">Cancel</button>
       </div>
     </form>
@@ -108,7 +110,7 @@ export default function Journal() {
     try {
       const r = await importJournal(f);
       if (r.family?.name && !family.name) { setFamily(r.family); setFam(r.family); }
-      toast.success(`Imported ${r.count} entries`);
+      toast.success(`Imported ${r.count} entries${r.skipped ? `, kept ${r.skipped} newer ones already on this device` : ""}`);
       reload();
     } catch (err) {
       toast.error(err.message || "Could not read that file");

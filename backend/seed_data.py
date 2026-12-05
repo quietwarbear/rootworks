@@ -17,6 +17,9 @@ S = {
     "fraser": "Gertrude Jacinta Fraser, African American Midwifery in the South: Dialogues of Birth, Race, and Memory (Cambridge, MA: Harvard University Press, 1998).",
     "watson": "Wilbur H. Watson, ed., Black Folk Medicine: The Therapeutic Significance of Faith and Trust (New Brunswick, NJ: Transaction Books, 1984).",
     "long": "Carolyn Morrow Long, Spiritual Merchants: Religion, Magic, and Commerce (Knoxville: University of Tennessee Press, 2001).",
+    "turner": "William H. Turner and Edward J. Cabbell, eds., Blacks in Appalachia (Lexington: University Press of Kentucky, 1985).",
+    "brown": "Karida L. Brown, Gone Home: Race and Roots through Appalachia (Chapel Hill: University of North Carolina Press, 2018).",
+    "manget": "Luke Manget, Ginseng Diggers: A History of Root and Herb Gathering in Appalachia (Lexington: University Press of Kentucky, 2022).",
     "nccih": "National Center for Complementary and Integrative Health (NIH), Herbs at a Glance fact sheets (nccih.nih.gov).",
     "livertox": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury, National Institute of Diabetes and Digestive and Kidney Diseases (NIH).",
     "fda": "U.S. Food and Drug Administration, 21 CFR 189 - Substances Prohibited from Use in Human Food.",
@@ -263,6 +266,17 @@ LINEAGE = [
         "status": "draft",
     },
 ]
+
+LINEAGE.append({
+    "slug": "afro-appalachia",
+    "title": "Afro-Appalachia: Roots of the Mountain South",
+    "region": "appalachia",
+    "summary": "Black families of the mountains, coal camps and hollows, and the root and herb knowledge they carried.",
+    "body": "Black people have lived in the Appalachian mountains since the eighteenth century, first enslaved on mountain farms and in salt and iron works, and later as free families, railroad workers and coal miners. The writers collected in Blacks in Appalachia, and the poet Frank X Walker, who coined the word 'Affrilachia', insisted that this history be counted as part of the mountains' story.\n\nRoot and herb digging was a cash crop for mountain households. Luke Manget's history of ginseng diggers shows Black and white families alike digging ginseng, goldenseal and other roots in the woods and selling them to country stores and merchants. Many Black families who came to the coal camps from Alabama and the Carolinas brought their own plant knowledge with them.\n\nKarida Brown's oral histories of Black families from the coal camps of Harlan County, Kentucky, record how these families remember home: the gardens, the woods and the elders who knew them.",
+    "credits": ["Black families of the Appalachian coal camps and hollows", "Families interviewed in the Eastern Kentucky African American Migration Project (Karida L. Brown)", "Black and white root and herb diggers of the mountain South"],
+    "sources": [S["turner"], S["brown"], S["manget"]],
+    "status": "draft",
+})
 
 REGIONS = [
     {"id": "appalachia", "name": "Afro-Appalachia", "states": "KY, TN, WV, western NC and VA",

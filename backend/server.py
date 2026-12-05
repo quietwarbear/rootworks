@@ -357,14 +357,17 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 
 
 async def seed() -> None:
-    # Insert seed entries only once; editor changes are never overwritten.
-    if await db.meta.find_one({"_key": "seeded_v1"}):
-        return
-    for p in PLANTS:
-        await db.plants.update_one({"slug": p["slug"]}, {"$setOnInsert": {**p, "updated_at": now_iso()}}, upsert=True)
-    for n in LINEAGE:
-        await db.lineage.update_one({"slug": n["slug"]}, {"$setOnInsert": {**n, "updated_at": now_iso()}}, upsert=True)
-    await db.meta.insert_one({"_key": "seeded_v1", "at": now_iso()})
+    # Each seed entry is inserted once; later editor edits or deletions are never undone.
+    meta = await db.meta.find_one({"_key": "seeded"}) or {}
+    if not meta and await db.meta.find_one({"_key": "seeded_v1"}):
+        meta = {"plants": [p["slug"] for p in PLANTS], "lineage": [n["slug"] for n in LINEAGE if n["slug"] != "afro-appalachia"]}
+    done = {"plants": set(meta.get("plants", [])), "lineage": set(meta.get("lineage", []))}
+    for coll, items in (("plants", PLANTS), ("lineage", LINEAGE)):
+        for item in items:
+            if item["slug"] not in done[coll]:
+                await db[coll].update_one({"slug": item["slug"]}, {"$setOnInsert": {**item, "updated_at": now_iso()}}, upsert=True)
+                done[coll].add(item["slug"])
+    await db.meta.update_one({"_key": "seeded"}, {"$set": {k: sorted(v) for k, v in done.items()}}, upsert=True)
 
 
 @app.on_event("startup")

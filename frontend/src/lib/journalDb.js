@@ -49,7 +49,11 @@ export async function exportJournal(family) {
 export async function importJournal(file) {
   const parsed = JSON.parse(await file.text());
   if (parsed.app !== "rootworks" || !Array.isArray(parsed.entries)) throw new Error("This is not a Rootworks journal file");
+  const existing = Object.fromEntries((await listEntries()).map((e) => [e.id, e]));
+  let skipped = 0;
   for (const e of parsed.entries) {
+    const mine = existing[e.id];
+    if (mine && (mine.updated_at || mine.created_at) >= (e.updated_at || e.created_at)) { skipped++; continue; }
     const recordings = [];
     for (const rec of e.recordings || []) {
       const { data, ...rest } = rec;
@@ -57,7 +61,7 @@ export async function importJournal(file) {
     }
     await saveEntry({ ...e, recordings });
   }
-  return { count: parsed.entries.length, family: parsed.family };
+  return { count: parsed.entries.length - skipped, skipped, family: parsed.family };
 }
 
 const FAMILY_KEY = "rootworks-family";

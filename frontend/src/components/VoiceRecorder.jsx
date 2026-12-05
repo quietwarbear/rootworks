@@ -19,7 +19,7 @@ export const AudioClip = ({ rec, onDelete, testid }) => {
   );
 };
 
-export const VoiceRecorder = ({ onRecorded }) => {
+export const VoiceRecorder = ({ onRecorded, onBusy = () => {} }) => {
   const [recording, setRecording] = useState(false);
   const [secs, setSecs] = useState(0);
   const [label, setLabel] = useState("");
@@ -27,6 +27,10 @@ export const VoiceRecorder = ({ onRecorded }) => {
   const mr = useRef(null);
   const timer = useRef(null);
   const start = useRef(0);
+  useEffect(() => () => {
+    clearInterval(timer.current);
+    if (mr.current?.state === "recording") { mr.current.onstop = null; mr.current.stop(); mr.current.stream.getTracks().forEach((t) => t.stop()); }
+  }, []);
 
   const begin = async () => {
     setErr("");
@@ -40,6 +44,7 @@ export const VoiceRecorder = ({ onRecorded }) => {
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
         onRecorded({ id: crypto.randomUUID(), label: label.trim() || "Voice recording", blob, mime: blob.type, duration: (Date.now() - start.current) / 1000, created_at: new Date().toISOString() });
         setLabel("");
+        onBusy(false);
       };
       rec.start();
       mr.current = rec;
@@ -47,6 +52,7 @@ export const VoiceRecorder = ({ onRecorded }) => {
       setSecs(0);
       timer.current = setInterval(() => setSecs((Date.now() - start.current) / 1000), 250);
       setRecording(true);
+      onBusy(true);
     } catch {
       setErr("The microphone could not be opened. Allow microphone access in your browser to record.");
     }

@@ -50,7 +50,7 @@ const EntryPage = ({ e, i, plant }) => (
     {plant && (
       <div className="mt-8 bg-[#FEF3C7]/70 border border-amber-600/30 p-4 text-xs leading-relaxed text-[#78350F]">
         <p className="font-semibold">{plant.name} ({plant.botanical_name}): safety note</p>
-        <p className="mt-1">{plant.safety.toxicity} {plant.safety.pregnancy}</p>
+        <p className="mt-1">{plant.safety.toxicity} {plant.safety.interactions} {plant.safety.pregnancy}</p>
       </div>
     )}
   </section>
