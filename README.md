@@ -15,5 +15,16 @@ Rootworks is a heritage and learning tool. It is not a religion, and it is not h
 
 > This is cultural and historical information, not medical advice. For any health concern, see a doctor.
 
+## Running it
+```bash
+cd app
+npm install
+npm run dev        # http://localhost:5173
+npm test
+npm run validate-content
+npm run build      # static site in app/dist
+```
+Library entries go in `content/plants/`, lineage notes in `content/lineage/`, each copied from the `_TEMPLATE.md` in that folder. The family journal is stored only in the visitor's browser; nothing is sent to a server.
+
 ## Status
 Early build. Built by Ubuntu Markets LLC.

@@ -29,7 +29,7 @@ def main() -> int:
     for path in ROOT.rglob("*"):
         if not path.is_file() or path.suffix not in SUFFIXES or path in EXEMPT:
             continue
-        if any(part in {".git", "node_modules", "dist", "build"} for part in path.parts):
+        if path.name == "package-lock.json" or any(part in {".git", "node_modules", "dist", "build"} for part in path.parts):
             continue
         for n, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
             for m in PATTERN.finditer(line):
