@@ -5,6 +5,7 @@ export default function Home() {
   return (
     <>
       <section className="hero">
+        <p className="release-note">An early collection. A place to begin keeping.</p>
         <p className="eyebrow">Black American rootwork · a healing cultural practice</p>
         <h1>Learn it. Keep it. Pass it on.</h1>
         <p className="lede">
@@ -34,6 +35,17 @@ export default function Home() {
           <p>Write down what your family did, who taught it and the stories behind it. It stays on your device, and you can export it any time.</p>
           <span className="count">Private by default</span>
         </Link>
+      </section>
+
+      <section className="getting-started" aria-labelledby="begin-heading">
+        <p className="eyebrow">Begin with one memory</p>
+        <h2 id="begin-heading">You don’t need the whole story to start.</h2>
+        <ol className="steps">
+          <li><strong>Remember a person.</strong><span>Who shared their plant knowledge with you? Write down their name or how you knew them.</span></li>
+          <li><strong>Keep their words.</strong><span>Record the place, the plant, and the story as you remember it. It’s okay to leave gaps.</span></li>
+          <li><strong>Save a copy.</strong><span>Export a backup of your journal and keep it somewhere you trust.</span></li>
+        </ol>
+        <Link className="button" to="/journal">Keep your first memory</Link>
       </section>
 
       <section className="principles">

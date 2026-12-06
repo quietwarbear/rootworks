@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FIELDS,
   download,
   emptyEntry,
   loadEntries,
+  localDate,
   mergeEntries,
   parseImport,
   saveEntries,
@@ -16,12 +17,22 @@ export default function Journal() {
   const [draft, setDraft] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [message, setMessage] = useState('');
-  const persistent = useMemo(() => storageAvailable(), []);
+  const [persistent, setPersistent] = useState(() => storageAvailable());
   const fileInput = useRef(null);
 
   useEffect(() => {
-    saveEntries(entries);
-  }, [entries]);
+    if (!draft) return;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [draft]);
+
+  function persist(next, success) {
+    const saved = saveEntries(next);
+    setEntries(next);
+    setPersistent(saved);
+    setMessage(saved ? success : 'Not saved to this device. Export a backup now to keep these entries.');
+  }
 
   const sorted = [...entries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
@@ -31,18 +42,15 @@ export default function Journal() {
       setMessage('Add a title, what was done, or the story before saving.');
       return;
     }
-    setEntries((list) => {
-      const exists = list.some((x) => x.id === draft.id);
-      return exists ? list.map((x) => (x.id === draft.id ? draft : x)) : [...list, draft];
-    });
+    const exists = entries.some((x) => x.id === draft.id);
+    persist(exists ? entries.map((x) => (x.id === draft.id ? draft : x)) : [...entries, draft], 'Saved on this device.');
     setDraft(null);
-    setMessage('Saved on this device.');
   }
 
   function remove(id) {
-    setEntries((list) => list.filter((x) => x.id !== id));
+    persist(entries.filter((x) => x.id !== id), 'Entry deleted.');
     setConfirmDelete(null);
-    setMessage('Entry deleted.');
+
   }
 
   async function importFile(ev) {
@@ -51,14 +59,15 @@ export default function Journal() {
     if (!file) return;
     try {
       const incoming = parseImport(await file.text());
-      setEntries((list) => mergeEntries(list, incoming));
-      setMessage(`Imported ${incoming.length} ${incoming.length === 1 ? 'entry' : 'entries'}.`);
+      const merged = mergeEntries(entries, incoming);
+      const added = merged.length - entries.length;
+      persist(merged, `Imported ${added} new ${added === 1 ? 'entry' : 'entries'}. Existing entries were kept.`);
     } catch (err) {
       setMessage(err.message || 'That file could not be read.');
     }
   }
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = localDate();
 
   return (
     <section className="journal">
@@ -67,6 +76,8 @@ export default function Journal() {
         Record what your family did, who taught it and the stories behind it. Your journal is stored only in this
         browser on this device — Rootworks never sees it. Export it to keep a copy.
       </p>
+
+      <p className="privacy-note">No account needed. This journal is not encrypted: anyone using this browser profile may be able to read it. Clearing browser data can erase it. Keep a backup somewhere you trust.</p>
 
       {!persistent && (
         <p className="warning" role="alert">
@@ -157,7 +168,7 @@ export default function Journal() {
                 ) : null,
               )}
               <div className="toolbar">
-                <button className="link" onClick={() => { setDraft({ ...e }); setMessage(''); }}>Edit</button>
+                <button className="link" disabled={!!draft} onClick={() => { setDraft({ ...e }); setMessage(''); }}>Edit</button>
                 {confirmDelete === e.id ? (
                   <>
                     <span>Delete this entry for good?</span>

@@ -59,8 +59,12 @@ export const FIELDS = [
   { key: 'story', label: 'The story behind it', multiline: true, placeholder: 'Where it came from, what it meant, what you remember' },
 ];
 
+export function localDate(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function emptyEntry() {
-  return { id: newId(), title: '', date: new Date().toISOString().slice(0, 10), plants: '', taughtBy: '', practice: '', story: '' };
+  return { id: newId(), title: '', date: localDate(), plants: '', taughtBy: '', practice: '', story: '' };
 }
 
 export function toMarkdown(entries) {
@@ -79,7 +83,7 @@ export function toMarkdown(entries) {
 // Accepts a previously exported JSON file. Unknown fields are dropped.
 export function parseImport(text) {
   const data = JSON.parse(text);
-  const list = Array.isArray(data) ? data : data.entries;
+  const list = Array.isArray(data) ? data : data?.entries;
   if (!Array.isArray(list)) throw new Error('This file is not a Rootworks journal export.');
   return list
     .filter((e) => e && typeof e === 'object')
@@ -93,7 +97,11 @@ export function parseImport(text) {
 
 export function mergeEntries(existing, incoming) {
   const ids = new Set(existing.map((e) => e.id));
-  return [...existing, ...incoming.filter((e) => !ids.has(e.id))];
+  return [...existing, ...incoming.filter((e) => {
+    if (ids.has(e.id)) return false;
+    ids.add(e.id);
+    return true;
+  })];
 }
 
 export function download(filename, text, type) {

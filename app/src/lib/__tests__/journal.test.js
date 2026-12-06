@@ -33,6 +33,15 @@ describe('journal', () => {
     expect(mergeEntries([a], [a, b])).toHaveLength(2);
   });
 
+  it('deduplicates repeated IDs within the same backup', () => {
+    const entry = emptyEntry();
+    expect(mergeEntries([], [entry, entry])).toHaveLength(1);
+  });
+
+  it('rejects a null backup with a useful error', () => {
+    expect(() => parseImport('null')).toThrow('not a Rootworks journal export');
+  });
+
   it('exports readable text', () => {
     const md = toMarkdown([{ ...emptyEntry(), title: 'T', taughtBy: 'Aunt Rose' }]);
     expect(md).toContain('## T');

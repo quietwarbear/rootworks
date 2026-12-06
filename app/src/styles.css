@@ -96,3 +96,23 @@ button.link.danger { color: var(--danger); }
 .site-footer { border-top: 1px solid var(--line); padding: 20px 0 32px; font-size: 0.9rem; color: var(--muted); }
 .disclaimer { font-style: italic; }
 .fine { font: 0.8rem system-ui, sans-serif; }
+
+/* A quieter reading rhythm, clear keyboard focus, and room for small screens. */
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+.release-note { display: inline-block; font: 0.8rem system-ui, sans-serif; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; margin: 0 0 24px; }
+.hero { padding-top: 36px; }
+.hero h1 { max-width: 16ch; font-size: clamp(2.5rem, 7vw, 4.5rem); letter-spacing: -0.035em; }
+.getting-started { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(20px, 4vw, 36px); margin: 40px 0; }
+.getting-started h2 { font-size: 1.8rem; max-width: 25ch; }
+.steps { padding-left: 1.5em; }
+.steps li { padding: 6px 0 10px 8px; }
+.steps span { display: block; color: var(--muted); max-width: 42em; }
+.privacy-note { font: 0.9rem/1.6 system-ui, sans-serif; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 16px; }
+.entry p { white-space: pre-wrap; overflow-wrap: anywhere; }
+button.link { min-height: 44px; }
+button.link:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 380px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  nav { gap: 4px 14px; }
+  .toolbar .button { width: 100%; }
+}

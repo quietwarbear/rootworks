@@ -21,6 +21,7 @@ export default function Lineage() {
         <div className="empty">
           <h2>The first notes are being written</h2>
           <p>Each note will credit the regions, communities and elders a practice belongs to — elders by name only with their agreement.</p>
+          <p>Begin with the people and places you remember in your own <Link to="/journal">family journal</Link>.</p>
         </div>
       ) : (
         lineage.map((n) => (
