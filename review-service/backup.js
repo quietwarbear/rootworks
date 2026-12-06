@@ -1,14 +1,14 @@
-import { randomBytes, createCipheriv, createDecipheriv, createHash } from 'node:crypto';
+import { randomBytes, randomUUID, createCipheriv, createDecipheriv, createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectCommand } from '@aws-sdk/client-s3';
-const MAGIC=Buffer.from('RWBACKUP1');
+const HEADER=Buffer.from('RWBACKUP1');
 export const PREFIX='rootworks/v1/';
 export function encryptionKey(value){const key=Buffer.from(value||'','base64');if(key.length!==32)throw new Error('Backup encryption key must be 32 bytes');return key;}
-export function encryptBackup(bytes,key){const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(MAGIC);const body=Buffer.concat([cipher.update(gzipSync(bytes)),cipher.final()]);return Buffer.concat([MAGIC,iv,cipher.getAuthTag(),body]);}
-export function decryptBackup(bytes,key){if(!bytes.subarray(0,9).equals(MAGIC))throw new Error('Invalid backup format');const decipher=createDecipheriv('aes-256-gcm',key,bytes.subarray(9,21));decipher.setAAD(MAGIC);decipher.setAuthTag(bytes.subarray(21,37));return gunzipSync(Buffer.concat([decipher.update(bytes.subarray(37)),decipher.final()]));}
+export function encryptBackup(bytes,key){const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(HEADER);const body=Buffer.concat([cipher.update(gzipSync(bytes)),cipher.final()]);return Buffer.concat([HEADER,iv,cipher.getAuthTag(),body]);}
+export function decryptBackup(bytes,key){if(!bytes.subarray(0,9).equals(HEADER))throw new Error('Invalid backup format');const decipher=createDecipheriv('aes-256-gcm',key,bytes.subarray(9,21));decipher.setAAD(HEADER);decipher.setAuthTag(bytes.subarray(21,37));return gunzipSync(Buffer.concat([decipher.update(bytes.subarray(37)),decipher.final()]));}
 export function backupStorage(env){
  const required=['BACKUP_ENDPOINT','BACKUP_BUCKET','BACKUP_ACCESS_KEY_ID','BACKUP_SECRET_ACCESS_KEY','BACKUP_ENCRYPTION_KEY'];
  if(required.some(k=>!env[k]))return null;
@@ -38,7 +38,7 @@ export function createBackups({store,storage,now=()=>new Date(),log=console.log}
   try{
    dir=await mkdtemp(join(tmpdir(),'rootworks-backup-'));const path=join(dir,'review.sqlite');await store.snapshot(path);
    const bytes=await readFile(path),payload=encryptBackup(bytes,storage.key);
-   const objectKey=PREFIX+date.toISOString().replace(/[:.]/g,'-')+'-'+randomBytes(6).toString('hex')+'.rwbackup';
+   const objectKey=PREFIX+date.toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().replace(/-/g,'')+'.rwbackup';
    await storage.put(objectKey,payload);
    const restored=decryptBackup(await storage.get(objectKey),storage.key);
    if(!createHash('sha256').update(bytes).digest().equals(createHash('sha256').update(restored).digest()))throw new Error('Backup verification failed');
