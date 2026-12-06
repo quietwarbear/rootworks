@@ -29,6 +29,16 @@ export default function LineageDetail() {
         <section data-testid="lineage-credits" className="mt-12 bg-rw-mosslight border border-rw-moss/20 p-6">
           <div className="flex items-center gap-2 text-rw-moss"><Users className="w-4 h-4" /><span className="rw-tag">Credited to</span></div>
           <ul className="mt-3 space-y-1.5 text-sm">{n.credits.map((c) => <li key={c}>— {c}</li>)}</ul>
+          {n.elders?.length > 0 && (
+            <div data-testid="lineage-elders" className="mt-5 pt-4 border-t border-rw-moss/20">
+              <span className="rw-tag text-rw-moss">Elders</span>
+              <ul className="mt-2 space-y-2 text-sm">
+                {n.elders.map((e) => (
+                  <li key={e.name}><span className="font-serif font-bold">{e.name}</span>{e.community && `, ${e.community}`}<span className="block text-xs text-rw-subtle">Named with their written agreement, {e.consent_date}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
 
         <section className="mt-12">

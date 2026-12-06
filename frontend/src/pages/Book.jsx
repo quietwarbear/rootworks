@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Printer, Mic } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { listEntries, getFamily, setFamily } from "@/lib/journalDb";
 import { useFetch } from "@/lib/api";
 import { DISCLAIMER } from "@/components/Layout";
@@ -43,12 +44,21 @@ const EntryPage = ({ e, i, plant }) => (
     <div className="w-16 border-t-2 border-rw-clay my-8" />
     <p className="font-serif text-[17px] leading-[1.9] whitespace-pre-line">{e.story || ""}</p>
     {e.recordings?.length > 0 && (
-      <div className="mt-10 border-t border-rw-line pt-5 text-sm text-rw-muted space-y-1">
-        {e.recordings.map((r) => <p key={r.id} className="flex items-center gap-2"><Mic className="w-3.5 h-3.5" /> Voice kept in the family journal: {r.label} ({fmt(r.duration || 0)})</p>)}
+      <div data-testid={`book-voice-codes-${e.id}`} className="mt-10 border-t border-rw-line pt-5 grid sm:grid-cols-2 gap-5">
+        {e.recordings.map((r) => (
+          <div key={r.id} className="flex items-center gap-4">
+            <QRCodeSVG value={`${window.location.origin}/listen/${e.id}/${r.id}`} size={84} bgColor="#FFFDF8" fgColor="#1C1917" level="M" />
+            <div className="text-xs text-rw-muted leading-relaxed">
+              <p className="flex items-center gap-1.5 font-semibold text-rw-ink"><Mic className="w-3.5 h-3.5" /> Hear this voice</p>
+              <p>{r.label} ({fmt(r.duration || 0)})</p>
+              <p className="italic">Scan with the device that keeps the family journal.</p>
+            </div>
+          </div>
+        ))}
       </div>
     )}
     {plant && (
-      <div className="mt-8 bg-[#FEF3C7]/70 border border-amber-600/30 p-4 text-xs leading-relaxed text-[#78350F]">
+      <div className="mt-8 bg-rw-warnbg/70 border border-amber-600/30 p-4 text-xs leading-relaxed text-rw-warntext">
         <p className="font-semibold">{plant.name} ({plant.botanical_name}): safety note</p>
         <p className="mt-1">{plant.safety.toxicity} {plant.safety.interactions} {plant.safety.pregnancy}</p>
       </div>

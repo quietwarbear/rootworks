@@ -1,8 +1,18 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { Menu, X, ShieldAlert, Sprout } from "lucide-react";
+import { Menu, X, ShieldAlert, Sprout, Moon, Sun } from "lucide-react";
 import { useMe } from "@/lib/useMe";
+import { useRootworksTheme, useClerkReady } from "@/lib/theme";
+
+const ThemeToggle = ({ testid }) => {
+  const { dark, toggle } = useRootworksTheme();
+  return (
+    <button data-testid={testid} onClick={toggle} aria-label={dark ? "Switch to light" : "Switch to dark"} className="w-9 h-9 grid place-items-center rounded-full border border-rw-line text-rw-muted hover:text-rw-moss hover:border-rw-moss transition-colors duration-200">
+      {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+    </button>
+  );
+};
 
 export const DISCLAIMER =
   "Rootworks shares cultural and historical information about Black American rootwork. It is not medical advice and makes no health claims. It is cultural, not religious instruction.";
@@ -30,6 +40,7 @@ const navCls = ({ isActive }) =>
 const Header = () => {
   const [open, setOpen] = useState(false);
   const me = useMe();
+  const ready = useClerkReady();
   return (
     <header className="no-print sticky top-0 z-30 bg-rw-bg/85 backdrop-blur-md border-b border-rw-line">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
@@ -40,11 +51,13 @@ const Header = () => {
         <nav className="hidden md:flex items-center gap-6">
           {LINKS.map(([to, label, id]) => <NavLink key={to} to={to} data-testid={id} className={navCls}>{label}</NavLink>)}
           {me?.role === "admin" && <NavLink to="/editor" data-testid="nav-link-editor" className={navCls}>Editor</NavLink>}
-          <Show when="signed-in"><UserButton /></Show>
+          <ThemeToggle testid="theme-toggle" />
+          {ready && <Show when="signed-in"><UserButton /></Show>}
         </nav>
-        <button data-testid="nav-mobile-toggle" className="md:hidden p-2" onClick={() => setOpen(!open)} aria-label="Menu">
+        <div className="md:hidden flex items-center gap-2"><ThemeToggle testid="theme-toggle-mobile" />
+        <button data-testid="nav-mobile-toggle" className="p-2" onClick={() => setOpen(!open)} aria-label="Menu">
           {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        </button></div>
       </div>
       {open && (
         <nav className="md:hidden border-t border-rw-line bg-rw-paper px-5 py-4 flex flex-col gap-3">

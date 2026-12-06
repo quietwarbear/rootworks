@@ -24,7 +24,7 @@ const PlantCard = ({ p, i }) => (
     <div className="mt-auto pt-5 flex flex-wrap gap-1.5">
       {p.regions.map((r) => <span key={r} className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 bg-rw-mosslight text-rw-moss">{REGION_NAMES[r]}</span>)}
     </div>
-    <p className="mt-4 flex items-center gap-1.5 text-xs text-amber-800"><AlertTriangle className="w-3.5 h-3.5" /> Safety note · {p.sources.length} source{p.sources.length > 1 ? "s" : ""}</p>
+    <p className="mt-4 flex items-center gap-1.5 text-xs text-rw-warntext"><AlertTriangle className="w-3.5 h-3.5" /> Safety note · {p.sources.length} source{p.sources.length > 1 ? "s" : ""}</p>
   </Link>
 );
 

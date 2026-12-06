@@ -122,6 +122,25 @@ class Plant(PlantIn):
     updated_at: Optional[str] = None
 
 
+class ElderPublic(BaseModel):
+    name: str
+    community: str = ""
+    consent_date: str
+
+
+class Elder(ElderPublic):
+    consent_kept_at: str
+    consent_confirmed: bool
+    _v = field_validator("name", "consent_date", "consent_kept_at")(nonblank)
+
+    @field_validator("consent_confirmed")
+    @classmethod
+    def must_confirm(cls, v):
+        if not v:
+            raise ValueError("a living elder can only be named with their written agreement")
+        return v
+
+
 class LineageIn(BaseModel):
     slug: str
     title: str
@@ -129,6 +148,7 @@ class LineageIn(BaseModel):
     summary: str
     body: str
     credits: List[str] = []
+    elders: List[Elder] = []
     sources: List[str]
     status: str = "draft"
     _v = field_validator("slug", "title", "summary", "body")(nonblank)
@@ -150,6 +170,20 @@ class LineageIn(BaseModel):
 
 
 class Lineage(LineageIn):
+    updated_at: Optional[str] = None
+
+
+class LineagePublic(BaseModel):
+    # Public view: where each written agreement is kept stays private to editors.
+    slug: str
+    title: str
+    region: str
+    summary: str
+    body: str
+    credits: List[str] = []
+    elders: List[ElderPublic] = []
+    sources: List[str]
+    status: str = "draft"
     updated_at: Optional[str] = None
 
 
@@ -265,13 +299,18 @@ async def get_plant(slug: str):
     return doc
 
 
-@api_router.get("/lineage", response_model=List[Lineage])
+@api_router.get("/editor/lineage", response_model=List[Lineage])
+async def editor_lineage(_: dict = Depends(editor)):
+    return await db.lineage.find({}, NO_ID).sort("title", 1).to_list(200)
+
+
+@api_router.get("/lineage", response_model=List[LineagePublic])
 async def list_lineage(region: str = ""):
     query = {"region": region} if region else {}
     return await db.lineage.find(query, NO_ID).sort("title", 1).to_list(200)
 
 
-@api_router.get("/lineage/{slug}", response_model=Lineage)
+@api_router.get("/lineage/{slug}", response_model=LineagePublic)
 async def get_lineage(slug: str):
     doc = await db.lineage.find_one({"slug": slug}, NO_ID)
     if not doc:
@@ -323,6 +362,7 @@ async def delete_plant(slug: str, _: dict = Depends(editor)):
 async def create_lineage(body: LineageIn, _: dict = Depends(editor)):
     check_no_claims(body.summary, body.body)
     return await _save(db.lineage, None, body.model_dump())
+
 
 
 @api_router.put("/lineage/{slug}", response_model=Lineage)

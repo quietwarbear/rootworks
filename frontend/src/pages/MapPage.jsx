@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Compass, ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useFetch } from "@/lib/api";
 import { PageHead } from "@/components/EntryBits";
 
@@ -19,7 +21,7 @@ const RegionMap = ({ active, onPick, regions }) => (
     <text x="760" y="320" className="fill-[#9AB0A6]" fontSize="11" fontFamily="JetBrains Mono" transform="rotate(80 760 320)">ATLANTIC</text>
     <text x="330" y="470" className="fill-[#9AB0A6]" fontSize="11" fontFamily="JetBrains Mono">GULF OF MEXICO</text>
     {Object.entries(SHAPES).map(([id, s]) => (
-      <g key={id} data-testid={`map-region-${id}`} onClick={() => onPick(id)} className="rw-region">
+      <g key={id} data-testid={`map-region-${id}`} onClick={() => onPick(id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(id))} tabIndex={0} role="button" aria-label={SHORT[id]} aria-pressed={active === id} className="rw-region focus:outline-none [&:focus-visible>path]:stroke-[#B8860B]">
         <path d={s.d} fill={COLORS[id]} opacity={!active || active === id ? 0.9 : 0.35} stroke="#F9F6EE" strokeWidth="3" strokeLinejoin="round" />
         <text x={s.label[0]} y={s.label[1]} textAnchor="middle" fontSize="13" fontFamily="Merriweather" fontWeight="700" fill="#F9F6EE" pointerEvents="none">
           {SHORT[id]}
@@ -46,19 +48,54 @@ const RegionPanel = ({ region, notes, plants }) => (
   </div>
 );
 
+// Guided order: from the coast where many arrived, inland, then down the river to New Orleans.
+const TOUR = ["lowcountry", "piedmont", "appalachia", "delta", "louisiana"];
+
+const TourCard = ({ step, region, notes, onStep, onEnd }) => {
+  const note = notes[0];
+  return (
+    <div data-testid="map-tour-card" className="bg-rw-moss text-rw-bg p-7 rw-rise" key={step}>
+      <div className="flex items-center justify-between">
+        <span className="rw-tag opacity-80">Stop {step + 1} of {TOUR.length}</span>
+        <button data-testid="map-tour-end" onClick={onEnd} aria-label="End tour" className="opacity-70 hover:opacity-100"><X className="w-4 h-4" /></button>
+      </div>
+      <h2 className="font-serif text-2xl sm:text-3xl font-bold mt-3">{region.name}</h2>
+      {note && <p className="font-serif italic mt-3 leading-relaxed opacity-90">{note.summary}</p>}
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button data-testid="map-tour-prev" disabled={step === 0} onClick={() => onStep(step - 1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-current text-sm font-semibold disabled:opacity-30"><ArrowLeft className="w-4 h-4" /> Back</button>
+        {step < TOUR.length - 1
+          ? <button data-testid="map-tour-next" onClick={() => onStep(step + 1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-rw-bg text-rw-ink text-sm font-semibold">Next stop <ArrowRight className="w-4 h-4" /></button>
+          : <button data-testid="map-tour-finish" onClick={onEnd} className="px-4 py-2 rounded-full bg-rw-bg text-rw-ink text-sm font-semibold">Finish the tour</button>}
+        {note && <Link to={`/lineage/${note.slug}`} data-testid="map-tour-read" className="text-sm underline underline-offset-4 ml-auto">Read the lineage note</Link>}
+      </div>
+    </div>
+  );
+};
+
 export default function MapPage() {
+  const [step, setStep] = useState(null);
   const [params, setParams] = useSearchParams();
   const active = params.get("region") || "lowcountry";
   const { data: regions } = useFetch("/regions");
   const { data: notes } = useFetch("/lineage");
   const { data: plants } = useFetch(`/plants?region=${active}`);
   const region = regions?.find((r) => r.id === active);
+  const regionNotes = (notes || []).filter((n) => n.region === active);
+  const goStep = (i) => { setStep(i); setParams({ region: TOUR[i] }); };
   return (
     <>
       <PageHead tag="Lineage map" title="Practices by region">Choose a region to see its lineage notes and the plants recorded there. The map is drawn by culture, not by state lines.</PageHead>
       <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-[1.4fr_1fr] gap-10 items-start">
-        <div className="bg-[#EEF1EA] border border-rw-line p-4 sm:p-8"><RegionMap active={active} onPick={(id) => setParams({ region: id })} regions={regions} /></div>
-        {region && <RegionPanel region={region} notes={(notes || []).filter((n) => n.region === active)} plants={plants || []} />}
+        <div className="relative bg-rw-mapbg border border-rw-line p-4 sm:p-8">
+          {step === null && <button data-testid="map-tour-start" onClick={() => goStep(0)} className="absolute top-4 left-4 z-10 inline-flex items-center gap-2 bg-rw-clay text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-rw-claydark transition-colors"><Compass className="w-4 h-4" /> Take the guided tour</button>}
+          <RegionMap active={active} onPick={(id) => { setParams({ region: id }); if (step !== null) setStep(TOUR.indexOf(id)); }} regions={regions} />
+        </div>
+        {region && (
+          <div className="space-y-5">
+            {step !== null && <TourCard step={step} region={region} notes={regionNotes} onStep={goStep} onEnd={() => setStep(null)} />}
+            <RegionPanel region={region} notes={regionNotes} plants={plants || []} />
+          </div>
+        )}
       </div>
     </>
   );

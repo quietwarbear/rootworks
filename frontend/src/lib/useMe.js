@@ -2,9 +2,15 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@clerk/react";
 import { API } from "@/lib/api";
+import { useClerkReady } from "@/lib/theme";
+
+const NO_AUTH = { isSignedIn: false, getToken: async () => null };
 
 export function useMe() {
-  const { isSignedIn, getToken } = useAuth();
+  const ready = useClerkReady();
+  // `ready` never changes for a mounted tree, so the hook order is stable.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const { isSignedIn, getToken } = ready ? useAuth() : NO_AUTH;
   const [me, setMe] = useState(null);
   useEffect(() => {
     if (!isSignedIn) return setMe(null);

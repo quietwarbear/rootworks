@@ -66,8 +66,8 @@ export const PlantForm = ({ initial, notes, onSave, onCancel }) => {
       <F label="How it was traditionally used (as history)" required><textarea data-testid="editor-plant-use" rows={5} value={f.use} onChange={set("use")} placeholder="Who used it, where and when. Past tense. No health claims." className={inputCls} /></F>
       <F label="Lineage notes it belongs to"><Checks testid="editor-plant-lineage" options={notes.map((n) => [n.slug, n.title])} value={f.lineage} onChange={(lineage) => setF({ ...f, lineage })} /></F>
       <F label="Sources, one per line" required><textarea data-testid="editor-plant-sources" rows={3} value={f.sources} onChange={set("sources")} className={inputCls} /></F>
-      <div className="bg-[#FEF3C7]/60 border border-amber-600/30 p-5 space-y-4">
-        <p className="rw-tag text-[#78350F]">Safety note (required)</p>
+      <div className="bg-rw-warnbg/60 border border-amber-600/30 p-5 space-y-4">
+        <p className="rw-tag text-rw-warntext">Safety note (required)</p>
         <F label="Toxicity" required><textarea data-testid="editor-plant-toxicity" rows={2} value={f.tox} onChange={set("tox")} className={inputCls} /></F>
         <F label="Interactions with common medicines" required><textarea data-testid="editor-plant-interactions" rows={2} value={f.inter} onChange={set("inter")} className={inputCls} /></F>
         <F label="Pregnancy cautions" required><textarea data-testid="editor-plant-pregnancy" rows={2} value={f.preg} onChange={set("preg")} className={inputCls} /></F>
@@ -77,18 +77,40 @@ export const PlantForm = ({ initial, notes, onSave, onCancel }) => {
   );
 };
 
+const ElderRow = ({ e, i, onChange, onRemove }) => {
+  const set = (k) => (ev) => onChange({ ...e, [k]: k === "consent_confirmed" ? ev.target.checked : ev.target.value });
+  return (
+    <div data-testid={`editor-elder-${i}`} className="border border-rw-line bg-rw-paper p-4 space-y-3">
+      <div className="grid sm:grid-cols-2 gap-3">
+        <F label="Elder's name" required><input data-testid={`editor-elder-${i}-name`} value={e.name} onChange={set("name")} className={inputCls} /></F>
+        <F label="Community or place"><input data-testid={`editor-elder-${i}-community`} value={e.community} onChange={set("community")} className={inputCls} /></F>
+        <F label="Date of written agreement" required><input type="date" data-testid={`editor-elder-${i}-date`} value={e.consent_date} onChange={set("consent_date")} className={inputCls} /></F>
+        <F label="Where the signed agreement is kept (private)" required><input data-testid={`editor-elder-${i}-kept`} value={e.consent_kept_at} onChange={set("consent_kept_at")} placeholder="e.g. Signed form, Rootworks files, folder 3" className={inputCls} /></F>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid={`editor-elder-${i}-confirm`} checked={e.consent_confirmed} onChange={set("consent_confirmed")} className="accent-[rgb(var(--rw-moss))]" /> I have this elder's written agreement to be named</label>
+        <button type="button" data-testid={`editor-elder-${i}-remove`} onClick={onRemove} className="text-xs text-rw-clay hover:underline">Remove</button>
+      </div>
+    </div>
+  );
+};
+
+const NEW_ELDER = { name: "", community: "", consent_date: "", consent_kept_at: "", consent_confirmed: false };
+const elderOk = (e) => e.name.trim() && e.consent_date && e.consent_kept_at.trim() && e.consent_confirmed;
+
 export const LineageForm = ({ initial, onSave, onCancel }) => {
+  const [elders, setElders] = useState(initial.elders || []);
   const [f, setF] = useState({
     title: initial.title || "", slug: initial.slug || "", region: initial.region || "", summary: initial.summary || "", body: initial.body || "",
     credits: (initial.credits || []).join("\n"), sources: (initial.sources || []).join("\n"), status: initial.status || "draft",
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const slug = f.slug || slugify(f.title);
-  const missing = [!f.title.trim() && "title", !f.region && "region", !f.summary.trim() && "summary", !f.body.trim() && "text", !lines(f.sources).length && "a source"].filter(Boolean);
+  const missing = [!f.title.trim() && "title", !f.region && "region", !f.summary.trim() && "summary", !f.body.trim() && "text", !lines(f.sources).length && "a source", elders.some((e) => !elderOk(e)) && "each elder's written agreement details"].filter(Boolean);
   const submit = (e) => {
     e.preventDefault();
     if (missing.length) return;
-    onSave({ slug, title: f.title, region: f.region, summary: f.summary, body: f.body, credits: lines(f.credits), sources: lines(f.sources), status: f.status });
+    onSave({ slug, title: f.title, region: f.region, summary: f.summary, body: f.body, credits: lines(f.credits), elders, sources: lines(f.sources), status: f.status });
   };
   return (
     <form data-testid="editor-lineage-form" onSubmit={submit} className="space-y-5 bg-rw-paper/60 border border-rw-line p-6 sm:p-8">
@@ -106,7 +128,14 @@ export const LineageForm = ({ initial, onSave, onCancel }) => {
       </div>
       <F label="Summary" required><input data-testid="editor-lineage-summary" value={f.summary} onChange={set("summary")} className={inputCls} /></F>
       <F label="Text (blank line between paragraphs)" required><textarea data-testid="editor-lineage-body" rows={10} value={f.body} onChange={set("body")} className={`${inputCls} font-serif`} /></F>
-      <F label="Credited regions, communities and elders, one per line"><textarea data-testid="editor-lineage-credits" rows={3} value={f.credits} onChange={set("credits")} placeholder="Name living elders only with their written agreement." className={inputCls} /></F>
+      <F label="Credited regions, communities and published sources, one per line"><textarea data-testid="editor-lineage-credits" rows={3} value={f.credits} onChange={set("credits")} placeholder="Communities, archives and published elders. Living elders go below." className={inputCls} /></F>
+      <div>
+        <span className="rw-tag text-rw-subtle">Living elders credited (written agreement required)</span>
+        <div className="mt-2 space-y-3">
+          {elders.map((e, i) => <ElderRow key={i} e={e} i={i} onChange={(ne) => setElders(elders.map((x, j) => (j === i ? ne : x)))} onRemove={() => setElders(elders.filter((_, j) => j !== i))} />)}
+          <button type="button" data-testid="editor-add-elder-button" onClick={() => setElders([...elders, { ...NEW_ELDER }])} className="text-sm font-semibold text-rw-moss hover:text-rw-clay">+ Add an elder</button>
+        </div>
+      </div>
       <F label="Sources, one per line" required><textarea data-testid="editor-lineage-sources" rows={3} value={f.sources} onChange={set("sources")} className={inputCls} /></F>
       <Actions missing={missing} onCancel={onCancel} />
     </form>

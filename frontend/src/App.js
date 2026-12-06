@@ -14,12 +14,22 @@ import Journal from "@/pages/Journal";
 import Book from "@/pages/Book";
 import Editor from "@/pages/Editor";
 import About from "@/pages/About";
+import Listen from "@/pages/Listen";
+import { RootworksThemeProvider, useClerkReady } from "@/lib/theme";
 
-const AuthPage = ({ children }) => <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">{children}</div>;
+const AuthPage = ({ children }) => {
+  const ready = useClerkReady();
+  return (
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
+      {ready ? children : <p data-testid="signin-unavailable" className="text-rw-muted">Editor sign-in is unavailable right now. The library, map and journal still work.</p>}
+    </div>
+  );
+};
 
 function App() {
   return (
     <div className="App">
+      <RootworksThemeProvider>
       <BrowserRouter>
         <ClerkAuthProvider>
           <Routes>
@@ -34,6 +44,7 @@ function App() {
               <Route path="book" element={<Book />} />
               <Route path="editor" element={<Editor />} />
               <Route path="about" element={<About />} />
+              <Route path="listen/:entryId/:recId" element={<Listen />} />
               <Route path="sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthPage>} />
               <Route path="sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthPage>} />
             </Route>
@@ -41,6 +52,7 @@ function App() {
           <Toaster position="bottom-right" />
         </ClerkAuthProvider>
       </BrowserRouter>
+      </RootworksThemeProvider>
     </div>
   );
 }

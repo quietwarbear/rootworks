@@ -3,7 +3,7 @@ import { AlertTriangle, BookOpen } from "lucide-react";
 import { REGION_NAMES } from "@/lib/api";
 
 export const SafetyNote = ({ safety, compact = false }) => (
-  <section data-testid="plant-safety-warning" className="border border-amber-600/40 bg-[#FEF3C7] text-[#78350F] rounded-sm p-5 sm:p-6">
+  <section data-testid="plant-safety-warning" className="border border-amber-600/40 bg-rw-warnbg text-rw-warntext rounded-sm p-5 sm:p-6">
     <div className="flex items-center gap-2 mb-3">
       <AlertTriangle className="w-4 h-4" />
       <span className="rw-tag">Safety note</span>

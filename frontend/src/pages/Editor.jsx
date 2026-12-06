@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useFetch, errorText } from "@/lib/api";
 import { useMe, useAuthedAxios } from "@/lib/useMe";
+import { useClerkReady } from "@/lib/theme";
 import { PageHead } from "@/components/EntryBits";
 import { PlantForm, LineageForm } from "@/components/EditorForms";
 
@@ -51,7 +52,9 @@ const Workspace = () => {
   const [v, setV] = useState(0);
   const call = useAuthedAxios();
   const { data: plants } = useFetch("/plants", [v]);
-  const { data: notes } = useFetch("/lineage", [v]);
+  const [notes, setNotes] = useState(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { call("get", "/editor/lineage").then((r) => setNotes(r.data)).catch((e) => toast.error(errorText(e))); }, [v]);
   const kind = tab === "plants" ? "plants" : "lineage";
 
   const save = async (body) => {
@@ -89,16 +92,27 @@ const Workspace = () => {
 
 const Gate = () => {
   const me = useMe();
+  const ready = useClerkReady();
+  if (!ready) return <p data-testid="editor-unavailable" className="text-rw-muted">Editor sign-in is unavailable right now. Please try again later.</p>;
   if (!me) return <p className="text-rw-muted">Checking your access…</p>;
   if (me.role !== "admin") return <p data-testid="editor-no-access" className="text-rw-muted">Your account does not have editor access. Ask the site owner to make you an editor.</p>;
   return <Workspace />;
 };
 
 export default function Editor() {
+  const ready = useClerkReady();
   return (
     <>
       <PageHead tag="Private editor" title="Library editor">Every entry needs at least one source and a safety note. Write uses as history; phrases that read as health claims are refused.</PageHead>
       <div className="max-w-5xl mx-auto px-5 sm:px-8">
+        {!ready ? <Gate /> : <SignedArea />}
+      </div>
+    </>
+  );
+}
+
+const SignedArea = () => (
+  <>
         <Show when="signed-in"><Gate /></Show>
         <Show when="signed-out">
           <div data-testid="editor-signed-out" className="bg-rw-paper border border-rw-line p-8">
@@ -106,7 +120,5 @@ export default function Editor() {
             <Link to="/sign-in" data-testid="admin-login-button" className="inline-block mt-5 bg-rw-moss text-rw-bg px-6 py-3 rounded-full text-sm font-semibold">Editor sign in</Link>
           </div>
         </Show>
-      </div>
-    </>
-  );
-}
+  </>
+);

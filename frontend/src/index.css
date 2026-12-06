@@ -7,10 +7,30 @@
 body {
     margin: 0;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    background: #F9F6EE;
-    color: #1C1917;
+    background: rgb(var(--rw-bg));
+    color: rgb(var(--rw-ink));
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
+
+:root, .book-page {
+    --rw-bg: 249 246 238; --rw-surface: 242 237 226; --rw-paper: 252 250 245; --rw-ink: 28 25 23;
+    --rw-muted: 87 83 78; --rw-subtle: 120 113 108; --rw-line: 214 206 191; --rw-linesoft: 231 226 214;
+    --rw-moss: 45 74 62; --rw-mossdark: 34 56 47; --rw-mosslight: 233 239 233; --rw-clay: 156 66 33;
+    --rw-claydark: 128 51 24; --rw-claytint: 253 242 236; --rw-ochre: 184 134 11; --rw-warnbg: 254 243 199;
+    --rw-warntext: 120 53 15; --rw-mapbg: 238 241 234;
+}
+
+.dark {
+    --rw-bg: 20 18 14; --rw-surface: 28 25 20; --rw-paper: 36 32 26; --rw-ink: 245 242 235;
+    --rw-muted: 168 162 158; --rw-subtle: 138 132 125; --rw-line: 56 51 43; --rw-linesoft: 44 40 34;
+    --rw-moss: 143 184 163; --rw-mossdark: 166 203 184; --rw-mosslight: 31 44 38; --rw-clay: 217 110 67;
+    --rw-claydark: 232 132 91; --rw-claytint: 42 26 18; --rw-ochre: 212 165 55; --rw-warnbg: 42 32 15;
+    --rw-warntext: 253 230 138; --rw-mapbg: 26 31 27;
+    color-scheme: dark;
+}
+
+.dark .book-page { color: rgb(28 25 23); }
 
 ::selection { background: #2D4A3E; color: #F9F6EE; }
 
@@ -36,6 +56,27 @@ body {
         --input: 38 22% 79%;
         --ring: 153 24% 23%;
         --radius: 0.25rem;
+    }
+    .dark {
+        --background: 40 18% 7%;
+        --foreground: 40 30% 94%;
+        --card: 36 16% 12%;
+        --card-foreground: 40 30% 94%;
+        --popover: 36 16% 12%;
+        --popover-foreground: 40 30% 94%;
+        --primary: 150 22% 64%;
+        --primary-foreground: 40 18% 7%;
+        --secondary: 36 14% 15%;
+        --secondary-foreground: 40 30% 94%;
+        --muted: 36 14% 15%;
+        --muted-foreground: 25 5% 64%;
+        --accent: 150 17% 15%;
+        --accent-foreground: 150 22% 64%;
+        --destructive: 17 67% 56%;
+        --destructive-foreground: 40 18% 7%;
+        --border: 37 13% 20%;
+        --input: 37 13% 20%;
+        --ring: 150 22% 64%;
     }
 }
 
@@ -68,11 +109,11 @@ body {
 .print-only { display: none; }
 
 @media print {
-    @page { size: letter; margin: 0.75in; }
-    body { background: #fff !important; }
+    @page { size: letter; margin: 0.6in; }
+    html.dark, body { background: #fff !important; }
     .rw-grain::before, .no-print { display: none !important; }
     .print-only { display: block !important; }
-    .book-page { page-break-after: always; break-after: page; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
+    .book-page { min-height: 0 !important; page-break-after: always; break-after: page; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
     .book-page:last-child { page-break-after: auto; }
 }
 
