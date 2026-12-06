@@ -4,7 +4,7 @@ export const pageMetadata = {
   '/library': { title: 'Plant & root library | Rootworks', description: 'Explore plant names, documented traditional uses as history, cultural lineage, sources, and safety notes.' },
   '/lineage': { title: 'Lineage notes | Rootworks', description: 'Learn about the families, communities, and places that carried Black American plant knowledge.' },
   '/journal': { title: 'Family keeping journal | Rootworks', description: 'Record family memories in a journal stored in your browser, with draft recovery, export, and entry restoration.', noindex: true },
-  '/contact': { title: 'Contact & corrections | Rootworks', description: 'Report an app problem, suggest a source or attribution correction, and help improve Rootworks through our public project tracker.' },
+  '/contact': { title: 'Contact & corrections | Rootworks', description: 'Contact the Ubuntu Markets team for Rootworks support and content corrections, or suggest improvements through our public project tracker.' },
   '/about': { title: 'About Rootworks | Our approach', description: 'Learn how Rootworks credits cultural knowledge, documents sources, and helps families preserve their own stories.' },
 };
 export function metadataFor(pathname, plants = []) {

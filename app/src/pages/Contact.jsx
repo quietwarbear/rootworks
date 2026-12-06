@@ -3,7 +3,11 @@ export default function Contact() {
     <section className="about">
       <h1>Contact &amp; corrections</h1>
       <p className="lede">Help us improve Rootworks and give cultural knowledge the care and credit it deserves.</p>
-      <h2>Report a problem or suggest a correction</h2>
+      <h2>Email support</h2>
+      <p>For Rootworks support, content corrections, or attribution questions, email our Ubuntu Markets team. No GitHub account is needed.</p>
+      <p><a className="button" href="mailto:contact@ubuntu-markets.org?subject=Rootworks%20support">contact@ubuntu-markets.org</a></p>
+      <p>Include the page link and a short description of your question. Your journal stays in your browser; this email link does not attach entries or backups.</p>
+      <h2>Public reports and suggestions</h2>
       <p>Use our project’s GitHub issue tracker for app problems, missing source details, attribution corrections, and suggestions. A GitHub account is needed to submit a report.</p>
       <p><a className="button" href="https://github.com/quietwarbear/rootworks/issues/new">Open a public report on GitHub</a></p>
       <p className="privacy-note">Reports on GitHub are public. Do not include journal entries, backups, private family information, or personal contact details. This link does not attach or send anything from your journal.</p>

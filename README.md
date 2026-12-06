@@ -33,6 +33,6 @@ Early build. Built by Ubuntu Markets LLC.
 
 Drafts save on each change in this browser and reopen after navigation or reload. Use **Download draft** for a portable copy. **Move to trash** keeps an entry in **Recently deleted**, where it can be restored; deleted entries remain in JSON backups. Drafts use a separate recovery slot and can be exported separately. Nothing is synced to a server. Clearing browser data clears entries, drafts, and trash.
 
-The public support and corrections channel is linked at `/contact`. It uses the repository's public GitHub issues; do not post private journal contents. A public support email has not yet been supplied.
+Support and corrections are available at `/contact`: email `contact@ubuntu-markets.org`, the existing address published on the Ubuntu Markets website, or use the repository's public GitHub issues. Do not post private journal contents in public reports.
 
 The build generates route-specific HTML titles, descriptions, canonical links, social metadata, a sitemap, and robots.txt. The journal is marked noindex and excluded from the sitemap. This is metadata generation, not full content prerendering. Node 22.12+ is required.
