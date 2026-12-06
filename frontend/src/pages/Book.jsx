@@ -47,11 +47,11 @@ const EntryPage = ({ e, i, plant }) => (
       <div data-testid={`book-voice-codes-${e.id}`} className="mt-10 border-t border-rw-line pt-5 grid sm:grid-cols-2 gap-5">
         {e.recordings.map((r) => (
           <div key={r.id} className="flex items-center gap-4">
-            <QRCodeSVG value={`${window.location.origin}/listen/${e.id}/${r.id}`} size={84} bgColor="#FFFDF8" fgColor="#1C1917" level="M" />
+            <QRCodeSVG value={r.cloud ? `${window.location.origin}/listen/c/${r.cloud.token}` : `${window.location.origin}/listen/${e.id}/${r.id}`} size={84} bgColor="#FFFDF8" fgColor="#1C1917" level="M" />
             <div className="text-xs text-rw-muted leading-relaxed">
               <p className="flex items-center gap-1.5 font-semibold text-rw-ink"><Mic className="w-3.5 h-3.5" /> Hear this voice</p>
               <p>{r.label} ({fmt(r.duration || 0)})</p>
-              <p className="italic">Scan with the device that keeps the family journal.</p>
+              <p className="italic">{r.cloud ? "Scan with any phone to listen." : "Scan with the device that keeps the family journal."}</p>
             </div>
           </div>
         ))}

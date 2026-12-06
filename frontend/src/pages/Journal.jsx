@@ -6,6 +6,7 @@ import { listEntries, saveEntry, deleteEntry, exportJournal, importJournal, getF
 import { useFetch } from "@/lib/api";
 import { PageHead } from "@/components/EntryBits";
 import { VoiceRecorder, AudioClip } from "@/components/VoiceRecorder";
+import { VoiceBackup, removeOnlineCopy } from "@/components/VoiceBackup";
 
 const BLANK = { title: "", plant: "", taught_by: "", relation: "", place: "", when: "", story: "", recordings: [] };
 
@@ -43,7 +44,11 @@ const EntryForm = ({ initial, plants, onSave, onCancel }) => {
       <div>
         <span className="rw-tag text-rw-subtle">Voices</span>
         <div className="mt-2 space-y-2">
-          {e.recordings.map((r, i) => <AudioClip key={r.id} rec={r} testid={`journal-form-recording-${i}`} onDelete={() => setE({ ...e, recordings: e.recordings.filter((x) => x.id !== r.id) })} />)}
+          {e.recordings.map((r, i) => <AudioClip key={r.id} rec={r} testid={`journal-form-recording-${i}`} onDelete={async () => {
+            if (r.cloud && !window.confirm("This voice is backed up online. Removing it here also removes the online copy. Continue?")) return;
+            try { await removeOnlineCopy(r); } catch { return toast.error("Could not remove the online copy. Try again."); }
+            setE({ ...e, recordings: e.recordings.filter((x) => x.id !== r.id) });
+          }} />)}
           <VoiceRecorder onBusy={setBusy} onRecorded={(r) => setE((cur) => ({ ...cur, recordings: [...cur.recordings, r] }))} />
         </div>
       </div>
@@ -55,7 +60,7 @@ const EntryForm = ({ initial, plants, onSave, onCancel }) => {
   );
 };
 
-const EntryCard = ({ e, plantName, onEdit, onDelete }) => (
+const EntryCard = ({ e, plantName, onEdit, onDelete, onRecChange }) => (
   <article data-testid={`journal-entry-${e.id}`} className="bg-rw-paper border border-rw-line p-6 sm:p-7 rw-rise">
     <div className="flex items-start justify-between gap-4">
       <div>
@@ -70,7 +75,16 @@ const EntryCard = ({ e, plantName, onEdit, onDelete }) => (
     </div>
     {e.story && <p className="font-serif text-[15px] leading-relaxed mt-4 whitespace-pre-line text-rw-ink/90">{e.story}</p>}
     {plantName && <Link to={`/library/${e.plant}`} className="inline-block mt-4 text-xs font-mono uppercase tracking-wider text-rw-moss border-b border-rw-moss/40 hover:text-rw-clay">Library: {plantName}</Link>}
-    {e.recordings?.length > 0 && <div className="mt-4 space-y-2">{e.recordings.map((r, i) => <AudioClip key={r.id} rec={r} testid={`journal-entry-${e.id}-recording-${i}`} />)}</div>}
+    {e.recordings?.length > 0 && (
+      <div className="mt-4 space-y-3">
+        {e.recordings.map((r, i) => (
+          <div key={r.id} className="space-y-1.5">
+            <AudioClip rec={r} testid={`journal-entry-${e.id}-recording-${i}`} />
+            <VoiceBackup rec={r} testid={`journal-entry-${e.id}-backup-${i}`} onChange={(nr) => onRecChange(e, nr)} />
+          </div>
+        ))}
+      </div>
+    )}
   </article>
 );
 
@@ -91,8 +105,15 @@ export default function Journal() {
     reload();
   };
   const remove = async (id) => {
-    if (!window.confirm("Delete this entry and its recordings from this device?")) return;
+    const entry = entries.find((x) => x.id === id);
+    const online = (entry?.recordings || []).filter((r) => r.cloud);
+    if (!window.confirm(online.length ? "Delete this entry and its recordings? The online copies will be removed too." : "Delete this entry and its recordings from this device?")) return;
+    try { for (const r of online) await removeOnlineCopy(r); } catch { return toast.error("Could not remove the online copies. Try again."); }
     await deleteEntry(id);
+    reload();
+  };
+  const changeRec = async (entry, rec) => {
+    await saveEntry({ ...entry, recordings: entry.recordings.map((x) => (x.id === rec.id ? rec : x)), updated_at: new Date().toISOString() });
     reload();
   };
   const doExport = async () => {
@@ -128,7 +149,7 @@ export default function Journal() {
       <div className="max-w-5xl mx-auto px-5 sm:px-8">
         <div data-testid="journal-privacy-note" className="flex items-start gap-3 bg-rw-mosslight border border-rw-moss/20 p-5 text-sm">
           <Lock className="w-4 h-4 text-rw-moss mt-0.5 shrink-0" />
-          <p>Your journal and recordings are kept <strong>only in this browser on this device</strong>. Rootworks never receives them. Clearing your browser data erases them, so export a copy regularly.</p>
+          <p>Your journal and recordings are kept <strong>only in this browser on this device</strong>. Rootworks never receives them. Clearing your browser data erases them, so export a copy regularly. You can choose to back up a single voice online for the printed book. <Link to="/privacy" className="underline underline-offset-2">Privacy</Link></p>
         </div>
         <div className="mt-6 flex flex-wrap items-end gap-3">
           <Field label="Family name"><input data-testid="journal-family-name-input" value={family.name} onChange={(e) => updateFamily(e.target.value)} placeholder="e.g. Grant" className={`${inputCls} w-56`} /></Field>
@@ -149,7 +170,7 @@ export default function Journal() {
         </div>
 
         <div className="mt-10 space-y-5">
-          {entries.map((e) => <EntryCard key={e.id} e={e} plantName={plantName(e.plant)} onEdit={() => setEditing(e)} onDelete={() => remove(e.id)} />)}
+          {entries.map((e) => <EntryCard key={e.id} e={e} plantName={plantName(e.plant)} onEdit={() => setEditing(e)} onDelete={() => remove(e.id)} onRecChange={changeRec} />)}
           {!entries.length && !editing && <p data-testid="journal-empty-state" className="text-center text-rw-subtle py-10 font-serif italic">No entries yet. The first story is often the one you heard most.</p>}
         </div>
       </div>

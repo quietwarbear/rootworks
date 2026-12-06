@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, AlertTriangle } from "lucide-react";
-import { useFetch, REGION_NAMES } from "@/lib/api";
+import { useFetch } from "@/lib/api";
+import { useRegionNames } from "@/lib/regions";
 import { PageHead } from "@/components/EntryBits";
 
 const PARTS = ["Root", "Bark", "Leaf", "Herb", "Berry", "Resin"];
@@ -12,7 +13,9 @@ const Chip = ({ active, onClick, children, testid }) => (
   </button>
 );
 
-const PlantCard = ({ p, i }) => (
+const PlantCard = ({ p, i }) => {
+  const REGION_NAMES = useRegionNames();
+  return (
   <Link to={`/library/${p.slug}`} data-testid={`plant-card-${p.slug}`} className="group flex flex-col bg-rw-paper border border-rw-line p-6 shadow-[0_4px_20px_rgba(45,74,62,0.05)] hover:shadow-[0_8px_28px_rgba(45,74,62,0.12)] hover:-translate-y-0.5 transition-[box-shadow,transform] duration-300 rw-rise" style={{ animationDelay: `${Math.min(i, 12) * 0.03}s` }}>
     <div className="flex items-start justify-between gap-3">
       <span className="rw-tag text-rw-subtle">{p.part}</span>
@@ -26,7 +29,8 @@ const PlantCard = ({ p, i }) => (
     </div>
     <p className="mt-4 flex items-center gap-1.5 text-xs text-rw-warntext"><AlertTriangle className="w-3.5 h-3.5" /> Safety note · {p.sources.length} source{p.sources.length > 1 ? "s" : ""}</p>
   </Link>
-);
+  );
+};
 
 export default function Library() {
   const [q, setQ] = useState("");
@@ -34,6 +38,7 @@ export default function Library() {
   const [part, setPart] = useState("");
   const params = new URLSearchParams({ q, region, part }).toString();
   const { data, loading } = useFetch(`/plants?${params}`);
+  const REGION_NAMES = useRegionNames();
   return (
     <>
       <PageHead tag="The library" title="Plants and roots">

@@ -279,14 +279,14 @@ LINEAGE.append({
 })
 
 REGIONS = [
-    {"id": "appalachia", "name": "Afro-Appalachia", "states": "KY, TN, WV, western NC and VA",
-     "description": "Black mountain communities of coal camps, hollows and ridge farms, where roots were dug and sold alongside ginseng."},
-    {"id": "piedmont", "name": "Piedmont and Chesapeake", "states": "VA, MD, central NC",
-     "description": "Tobacco country and tidewater, where the oldest plantations stood and plant knowledge was carried in the quarters."},
-    {"id": "lowcountry", "name": "Lowcountry and Sea Islands", "states": "coastal SC, GA, northeast FL",
-     "description": "Home of the Gullah Geechee people, salt marsh, live oak and old fields."},
-    {"id": "delta", "name": "Mississippi Delta and Black Belt", "states": "MS, AL, AR, west TN",
-     "description": "The cotton South's rich soil, where rootwork was most widely recorded in oral interviews."},
-    {"id": "louisiana", "name": "Creole Louisiana", "states": "LA",
-     "description": "New Orleans and the bayou parishes, where African, Caribbean, French, Spanish and Native traditions met."},
+    {"id": "lowcountry", "name": "Lowcountry and Sea Islands", "short_name": "Lowcountry", "states": "coastal SC, GA, northeast FL",
+     "description": "Home of the Gullah Geechee people, salt marsh, live oak and old fields.", "color": "#8A6B3F", "tour_order": 1, "in_tour": True, "map_x": 635, "map_y": 350},
+    {"id": "piedmont", "name": "Piedmont and Chesapeake", "short_name": "Piedmont", "states": "VA, MD, central NC",
+     "description": "Tobacco country and tidewater, where the oldest plantations stood and plant knowledge was carried in the quarters.", "color": "#6B7F5A", "tour_order": 2, "in_tour": True, "map_x": 650, "map_y": 140},
+    {"id": "appalachia", "name": "Afro-Appalachia", "short_name": "Afro-Appalachia", "states": "KY, TN, WV, western NC and VA",
+     "description": "Black mountain communities of coal camps, hollows and ridge farms, where roots were dug and sold alongside ginseng.", "color": "#4E6B5C", "tour_order": 3, "in_tour": True, "map_x": 440, "map_y": 160},
+    {"id": "delta", "name": "Mississippi Delta and Black Belt", "short_name": "Delta & Black Belt", "states": "MS, AL, AR, west TN",
+     "description": "The cotton South's rich soil, where rootwork was most widely recorded in oral interviews.", "color": "#9C4221", "tour_order": 4, "in_tour": True, "map_x": 380, "map_y": 300},
+    {"id": "louisiana", "name": "Creole Louisiana", "short_name": "Creole Louisiana", "states": "LA",
+     "description": "New Orleans and the bayou parishes, where African, Caribbean, French, Spanish and Native traditions met.", "color": "#6E4B5E", "tour_order": 5, "in_tour": True, "map_x": 215, "map_y": 410},
 ]

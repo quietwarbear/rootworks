@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, BookOpen } from "lucide-react";
-import { REGION_NAMES } from "@/lib/api";
+import { useRegionNames } from "@/lib/regions";
 
 export const SafetyNote = ({ safety, compact = false }) => (
   <section data-testid="plant-safety-warning" className="border border-amber-600/40 bg-rw-warnbg text-rw-warntext rounded-sm p-5 sm:p-6">
@@ -25,11 +25,14 @@ export const SourceList = ({ sources, testid = "plant-source-citation" }) => (
   </section>
 );
 
-export const RegionStamp = ({ id }) => (
+export const RegionStamp = ({ id }) => {
+  const REGION_NAMES = useRegionNames();
+  return (
   <Link to={`/map?region=${id}`} data-testid={`region-stamp-${id}`} className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-mono tracking-wider uppercase border border-rw-moss/25 bg-rw-mosslight text-rw-moss hover:bg-rw-moss hover:text-rw-bg transition-colors duration-200">
     {REGION_NAMES[id] || id}
   </Link>
-);
+  );
+};
 
 export const DraftBadge = ({ status }) =>
   status === "draft" ? (

@@ -16,6 +16,8 @@ import Editor from "@/pages/Editor";
 import About from "@/pages/About";
 import Listen from "@/pages/Listen";
 import { RootworksThemeProvider, useClerkReady } from "@/lib/theme";
+import { RegionsProvider } from "@/lib/regions";
+import Privacy from "@/pages/Privacy";
 
 const AuthPage = ({ children }) => {
   const ready = useClerkReady();
@@ -30,6 +32,7 @@ function App() {
   return (
     <div className="App">
       <RootworksThemeProvider>
+      <RegionsProvider>
       <BrowserRouter>
         <ClerkAuthProvider>
           <Routes>
@@ -45,6 +48,8 @@ function App() {
               <Route path="editor" element={<Editor />} />
               <Route path="about" element={<About />} />
               <Route path="listen/:entryId/:recId" element={<Listen />} />
+              <Route path="listen/c/:token" element={<Listen />} />
+              <Route path="privacy" element={<Privacy />} />
               <Route path="sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthPage>} />
               <Route path="sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthPage>} />
             </Route>
@@ -52,6 +57,7 @@ function App() {
           <Toaster position="bottom-right" />
         </ClerkAuthProvider>
       </BrowserRouter>
+      </RegionsProvider>
       </RootworksThemeProvider>
     </div>
   );

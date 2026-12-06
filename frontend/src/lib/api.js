@@ -24,10 +24,3 @@ export function useFetch(path, deps = []) {
   return state;
 }
 
-export const REGION_NAMES = {
-  appalachia: "Afro-Appalachia",
-  piedmont: "Piedmont & Chesapeake",
-  lowcountry: "Lowcountry & Sea Islands",
-  delta: "Delta & Black Belt",
-  louisiana: "Creole Louisiana",
-};

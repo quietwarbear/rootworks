@@ -79,6 +79,7 @@ const Footer = () => (
       <div className="flex flex-col gap-2 text-sm">
         <span className="rw-tag text-rw-subtle mb-1">Archive</span>
         <Link to="/about" data-testid="footer-about-link" className="hover:text-rw-clay transition-colors">Our two rules</Link>
+        <Link to="/privacy" data-testid="footer-privacy-link" className="hover:text-rw-clay transition-colors">Privacy</Link>
         <Link to="/sign-in" data-testid="footer-editor-signin-link" className="hover:text-rw-clay transition-colors">Editor sign in</Link>
       </div>
     </div>

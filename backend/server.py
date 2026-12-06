@@ -3,12 +3,15 @@ import os
 import re
 import logging
 import requests
+import secrets
+import uuid
 from contextlib import suppress
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import FastAPI, APIRouter, Depends, HTTPException
+from fastapi import FastAPI, APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile
+from starlette.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -21,9 +24,11 @@ load_dotenv(ROOT_DIR / '.env')
 try:  # launched as `backend.server` (the default)
     from backend.clerk_auth import clerk_router, require_user
     from backend.seed_data import PLANTS, LINEAGE, REGIONS
+    from backend.storage import APP_NAME, get_object, put_object
 except ModuleNotFoundError:  # launched from inside backend/ as `server`
     from clerk_auth import clerk_router, require_user
     from seed_data import PLANTS, LINEAGE, REGIONS
+    from storage import APP_NAME, get_object, put_object
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
@@ -32,6 +37,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "plants": [IndexModel([("slug", ASCENDING)], name="slug", unique=True), IndexModel([("regions", ASCENDING)], name="regions")],
     "lineage": [IndexModel([("slug", ASCENDING)], name="slug", unique=True)],
     "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
+    "regions": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("tour_order", ASCENDING)], name="tour_order")],
+    "voice_backups": [IndexModel([("token", ASCENDING)], name="token", unique=True)],
 }
 
 
@@ -46,7 +53,28 @@ async def ensure_indexes() -> None:
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
-REGION_IDS = {r["id"] for r in REGIONS}
+
+# Review checklists: an entry can only be marked reviewed once every item is ticked.
+PLANT_CHECKS = {
+    "names": "Name, other names and botanical name checked",
+    "history": "Traditional use reads as history, with no health claims",
+    "links": "Regions and lineage links are correct",
+    "sources": "Each source checked against the original",
+    "safety": "Safety note checked against current references",
+}
+LINEAGE_CHECKS = {
+    "text": "Text checked against its sources",
+    "credits": "Credits are correct and respectful",
+    "elders": "No living elder is named without written agreement",
+    "sources": "Each source checked against the original",
+}
+
+
+def check_review(status: str, checks: List[str], allowed: dict) -> List[str]:
+    checks = sorted({c for c in checks if c in allowed})
+    if status == "reviewed" and len(checks) < len(allowed):
+        raise HTTPException(status_code=422, detail="Tick every review item before marking this entry reviewed")
+    return checks
 NO_ID = {"_id": 0}
 
 # Rule: never a health claim. Phrases that present a plant as treatment are refused.
@@ -93,6 +121,7 @@ class PlantIn(BaseModel):
     sources: List[str]
     safety: Safety
     status: str = "draft"
+    review_checks: List[str] = []
     _v = field_validator("slug", "name", "traditional_use")(nonblank)
 
     @field_validator("sources")
@@ -101,13 +130,6 @@ class PlantIn(BaseModel):
         v = [s.strip() for s in v if s and s.strip()]
         if not v:
             raise ValueError("at least one source is required")
-        return v
-
-    @field_validator("regions")
-    @classmethod
-    def valid_regions(cls, v):
-        if not v or any(r not in REGION_IDS for r in v):
-            raise ValueError("choose at least one known region")
         return v
 
     @field_validator("status")
@@ -151,6 +173,7 @@ class LineageIn(BaseModel):
     elders: List[Elder] = []
     sources: List[str]
     status: str = "draft"
+    review_checks: List[str] = []
     _v = field_validator("slug", "title", "summary", "body")(nonblank)
 
     @field_validator("sources")
@@ -161,11 +184,11 @@ class LineageIn(BaseModel):
             raise ValueError("at least one source is required")
         return v
 
-    @field_validator("region")
+    @field_validator("status")
     @classmethod
-    def valid_region(cls, v):
-        if v not in REGION_IDS:
-            raise ValueError("unknown region")
+    def valid_status(cls, v):
+        if v not in ("draft", "reviewed"):
+            raise ValueError("status must be draft or reviewed")
         return v
 
 
@@ -185,6 +208,39 @@ class LineagePublic(BaseModel):
     sources: List[str]
     status: str = "draft"
     updated_at: Optional[str] = None
+
+
+class RegionIn(BaseModel):
+    id: str
+    name: str
+    short_name: str
+    states: str = ""
+    description: str
+    color: str = "#6B7F5A"
+    tour_order: int = 99
+    in_tour: bool = True
+    map_x: int = 440
+    map_y: int = 260
+    _v = field_validator("id", "name", "short_name", "description")(nonblank)
+
+    @field_validator("id")
+    @classmethod
+    def slug_id(cls, v):
+        if not re.fullmatch(r"[a-z0-9-]+", v):
+            raise ValueError("use lowercase letters, numbers and dashes")
+        return v
+
+    @field_validator("color")
+    @classmethod
+    def hex_color(cls, v):
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", v):
+            raise ValueError("colour must look like #6B7F5A")
+        return v
+
+    @field_validator("map_x", "map_y")
+    @classmethod
+    def on_map(cls, v):
+        return max(90, min(790, v))
 
 
 # ---------- roles ----------
@@ -270,9 +326,19 @@ async def root():
     return {"message": "Rootworks: cultural and historical information, not medical advice."}
 
 
-@api_router.get("/regions")
+@api_router.get("/regions", response_model=List[RegionIn])
 async def regions():
-    return REGIONS
+    return await db.regions.find({}, NO_ID).sort([("tour_order", 1), ("name", 1)]).to_list(100)
+
+
+@api_router.get("/review-checklists")
+async def review_checklists():
+    return {"plant": PLANT_CHECKS, "lineage": LINEAGE_CHECKS}
+
+
+async def _check_regions(ids: List[str]):
+    if not ids or await db.regions.count_documents({"id": {"$in": ids}}) != len(set(ids)):
+        raise HTTPException(status_code=422, detail="Choose at least one known region")
 
 
 @api_router.get("/plants", response_model=List[Plant])
@@ -341,6 +407,8 @@ async def _check_lineage_links(slugs: List[str]):
 async def create_plant(body: PlantIn, _: dict = Depends(editor)):
     check_no_claims(body.traditional_use)
     await _check_lineage_links(body.lineage)
+    await _check_regions(body.regions)
+    body.review_checks = check_review(body.status, body.review_checks, PLANT_CHECKS)
     return await _save(db.plants, None, body.model_dump())
 
 
@@ -348,6 +416,8 @@ async def create_plant(body: PlantIn, _: dict = Depends(editor)):
 async def update_plant(slug: str, body: PlantIn, _: dict = Depends(editor)):
     check_no_claims(body.traditional_use)
     await _check_lineage_links(body.lineage)
+    await _check_regions(body.regions)
+    body.review_checks = check_review(body.status, body.review_checks, PLANT_CHECKS)
     return await _save(db.plants, slug, body.model_dump())
 
 
@@ -361,6 +431,8 @@ async def delete_plant(slug: str, _: dict = Depends(editor)):
 @api_router.post("/lineage", response_model=Lineage)
 async def create_lineage(body: LineageIn, _: dict = Depends(editor)):
     check_no_claims(body.summary, body.body)
+    await _check_regions([body.region])
+    body.review_checks = check_review(body.status, body.review_checks, LINEAGE_CHECKS)
     return await _save(db.lineage, None, body.model_dump())
 
 
@@ -368,6 +440,8 @@ async def create_lineage(body: LineageIn, _: dict = Depends(editor)):
 @api_router.put("/lineage/{slug}", response_model=Lineage)
 async def update_lineage(slug: str, body: LineageIn, _: dict = Depends(editor)):
     check_no_claims(body.summary, body.body)
+    await _check_regions([body.region])
+    body.review_checks = check_review(body.status, body.review_checks, LINEAGE_CHECKS)
     data = await _save(db.lineage, slug, body.model_dump())
     if data["slug"] != slug:
         await db.plants.update_many({"lineage": slug}, {"$set": {"lineage.$": data["slug"]}})
@@ -379,6 +453,98 @@ async def delete_lineage(slug: str, _: dict = Depends(editor)):
     if (await db.lineage.delete_one({"slug": slug})).deleted_count == 0:
         raise HTTPException(status_code=404, detail="Not found")
     await db.plants.update_many({"lineage": slug}, {"$pull": {"lineage": slug}})
+    return {"ok": True}
+
+
+@api_router.post("/regions", response_model=RegionIn)
+async def create_region(body: RegionIn, _: dict = Depends(editor)):
+    if await db.regions.find_one({"id": body.id}):
+        raise HTTPException(status_code=409, detail="A region with this id already exists")
+    await db.regions.insert_one(body.model_dump())
+    return body
+
+
+@api_router.put("/regions/{region_id}", response_model=RegionIn)
+async def update_region(region_id: str, body: RegionIn, _: dict = Depends(editor)):
+    if body.id != region_id:
+        raise HTTPException(status_code=422, detail="A region's id cannot be changed")
+    if (await db.regions.replace_one({"id": region_id}, body.model_dump())).matched_count == 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    return body
+
+
+@api_router.delete("/regions/{region_id}")
+async def delete_region(region_id: str, _: dict = Depends(editor)):
+    if await db.plants.count_documents({"regions": region_id}) or await db.lineage.count_documents({"region": region_id}):
+        raise HTTPException(status_code=409, detail="Move the plants and lineage notes in this region first")
+    if (await db.regions.delete_one({"id": region_id})).deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    return {"ok": True}
+
+
+# ---------- voice backup (opt-in; anyone holding the secret link can listen) ----------
+AUDIO_TYPES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav"}
+MAX_AUDIO = 25 * 1024 * 1024
+
+
+def _storage_error(exc: Exception) -> HTTPException:
+    code = getattr(getattr(exc, "response", None), "status_code", None)
+    if code in (402, 439):
+        return HTTPException(status_code=503, detail="Voice backup storage is full right now. Please try again later.")
+    return HTTPException(status_code=502, detail="Voice backup is unavailable right now. Please try again.")
+
+
+@api_router.post("/voice")
+async def backup_voice(file: UploadFile = File(...), label: str = Form(""), duration: float = Form(0)):
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type not in AUDIO_TYPES:
+        raise HTTPException(status_code=415, detail="Only audio recordings can be backed up")
+    data = await file.read()
+    if not data or len(data) > MAX_AUDIO:
+        raise HTTPException(status_code=413, detail="Recordings up to 25 MB can be backed up")
+    token, delete_key = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+    path = f"{APP_NAME}/voices/{uuid.uuid4()}.{AUDIO_TYPES[content_type]}"
+    try:
+        result = await run_in_threadpool(put_object, path, data, content_type)
+    except Exception as exc:
+        raise _storage_error(exc)
+    await db.voice_backups.insert_one({
+        "token": token, "delete_key": delete_key, "storage_path": result["path"], "content_type": content_type,
+        "size": result.get("size", len(data)), "label": label.strip()[:120], "duration": duration,
+        "is_deleted": False, "created_at": now_iso(),
+    })
+    return {"token": token, "delete_key": delete_key}
+
+
+async def _voice(token: str) -> dict:
+    doc = await db.voice_backups.find_one({"token": token, "is_deleted": False}, NO_ID)
+    if not doc:
+        raise HTTPException(status_code=404, detail="This recording is not backed up, or the family has removed it")
+    return doc
+
+
+@api_router.get("/voice/{token}")
+async def voice_meta(token: str):
+    doc = await _voice(token)
+    return {"label": doc["label"], "duration": doc["duration"], "created_at": doc["created_at"]}
+
+
+@api_router.get("/voice/{token}/audio")
+async def voice_audio(token: str):
+    doc = await _voice(token)
+    try:
+        data, _ = await run_in_threadpool(get_object, doc["storage_path"])
+    except Exception as exc:
+        raise _storage_error(exc)
+    return Response(content=data, media_type=doc["content_type"], headers={"Cache-Control": "private, max-age=3600"})
+
+
+@api_router.delete("/voice/{token}")
+async def remove_voice(token: str, x_delete_key: str = Header(...)):
+    doc = await db.voice_backups.find_one({"token": token, "is_deleted": False}, {"delete_key": 1})
+    if not doc or not secrets.compare_digest(doc["delete_key"], x_delete_key):
+        raise HTTPException(status_code=404, detail="Not found")
+    await db.voice_backups.update_one({"token": token}, {"$set": {"is_deleted": True, "deleted_at": now_iso()}})
     return {"ok": True}
 
 
@@ -401,12 +567,15 @@ async def seed() -> None:
     meta = await db.meta.find_one({"_key": "seeded"}) or {}
     if not meta and await db.meta.find_one({"_key": "seeded_v1"}):
         meta = {"plants": [p["slug"] for p in PLANTS], "lineage": [n["slug"] for n in LINEAGE if n["slug"] != "afro-appalachia"]}
-    done = {"plants": set(meta.get("plants", [])), "lineage": set(meta.get("lineage", []))}
-    for coll, items in (("plants", PLANTS), ("lineage", LINEAGE)):
+    done = {k: set(meta.get(k, [])) for k in ("plants", "lineage", "regions")}
+    for coll, items, key in (("plants", PLANTS, "slug"), ("lineage", LINEAGE, "slug"), ("regions", REGIONS, "id")):
         for item in items:
-            if item["slug"] not in done[coll]:
-                await db[coll].update_one({"slug": item["slug"]}, {"$setOnInsert": {**item, "updated_at": now_iso()}}, upsert=True)
-                done[coll].add(item["slug"])
+            if item[key] not in done[coll]:
+                doc = item if coll == "regions" else {**item, "updated_at": now_iso()}
+                await db[coll].update_one({key: item[key]}, {"$setOnInsert": doc}, upsert=True)
+                done[coll].add(item[key])
+    for r in REGIONS:  # fill map fields on regions stored before they existed
+        await db.regions.update_one({"id": r["id"], "short_name": {"$exists": False}}, {"$set": r})
     await db.meta.update_one({"_key": "seeded"}, {"$set": {k: sorted(v) for k, v in done.items()}}, upsert=True)
 
 

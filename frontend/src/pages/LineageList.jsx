@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { useFetch, REGION_NAMES } from "@/lib/api";
+import { useFetch } from "@/lib/api";
+import { useRegionNames } from "@/lib/regions";
 import { PageHead } from "@/components/EntryBits";
 
 export default function LineageList() {
   const { data } = useFetch("/lineage");
+  const REGION_NAMES = useRegionNames();
   return (
     <>
       <PageHead tag="Lineage notes" title="Where the practices come from">
