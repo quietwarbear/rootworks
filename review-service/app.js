@@ -1,6 +1,6 @@
 import express from 'express';
 import { CHECKS, validated } from './schema.js';
-export function createApp({store, auth, publishableKey=''}) {
+export function createApp({store, auth, publishableKey='', backupStatus=()=>({enabled:false})}) {
   const app = express();
   app.disable('x-powered-by');
   app.use((req,res,next)=>{
@@ -27,7 +27,7 @@ export function createApp({store, auth, publishableKey=''}) {
     try{req.reviewer=await auth.authenticate(req);next();}catch(e){res.status(e.status||401).json({error:e.message});}
   });
   app.use('/api/editor',express.json({limit:'256kb',strict:true}));
-  app.get('/api/editor/me',(req,res)=>res.json({email:req.reviewer.email,checks:CHECKS,canPublish:false}));
+  app.get('/api/editor/me',(req,res)=>res.json({email:req.reviewer.email,checks:CHECKS,canPublish:false,backup:backupStatus()}));
   app.get('/api/editor/:kind',(req,res)=>{
     if(!CHECKS[req.params.kind]) return res.sendStatus(404);
     res.json(store.list(req.params.kind));

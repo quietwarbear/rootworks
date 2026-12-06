@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, backup } from 'node:sqlite';
 export function createStore(path) {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
@@ -7,6 +7,8 @@ export function createStore(path) {
     CREATE TABLE IF NOT EXISTS published (kind TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(kind,slug));`);
   const unpack = row => row ? {...JSON.parse(row.data), revision: row.revision} : null;
   return {
+    revision: () => db.prepare('SELECT COALESCE(MAX(id),0) AS revision FROM history').get().revision,
+    snapshot: path => backup(db,path),
     list: kind => db.prepare('SELECT * FROM records WHERE kind=? ORDER BY slug').all(kind).map(unpack),
     get: (kind, slug) => unpack(db.prepare('SELECT * FROM records WHERE kind=? AND slug=?').get(kind,slug)),
     publicList: kind => db.prepare('SELECT data FROM published WHERE kind=? ORDER BY slug').all(kind).map(x => JSON.parse(x.data)),
