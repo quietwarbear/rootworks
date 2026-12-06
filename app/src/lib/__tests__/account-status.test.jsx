@@ -1,0 +1,14 @@
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { beforeEach, afterEach, it, expect, vi } from 'vitest';
+const session=vi.hoisted(()=>({loaded:true,signedIn:true,signOut:vi.fn().mockResolvedValue()}));
+vi.mock('@clerk/react',()=>({useAuth:()=>({isLoaded:session.loaded,isSignedIn:session.signedIn}),useUser:()=>({user:session.signedIn?{primaryEmailAddress:{emailAddress:'reviewer@example.org'}}:null}),useClerk:()=>({signOut:session.signOut})}));
+import AccountStatus from '../../components/AccountStatus.jsx';
+let host,root;
+beforeEach(()=>{globalThis.IS_REACT_ACT_ENVIRONMENT=true;session.loaded=true;session.signedIn=true;session.signOut.mockClear();host=document.createElement('div');document.body.append(host);root=createRoot(host);});
+afterEach(()=>{act(()=>root.unmount());host.remove();});
+const render=()=>act(()=>root.render(<MemoryRouter><AccountStatus/><Routes><Route path="/" element={<h1>Home</h1>}/><Route path="/editor" element={<h1>Editor</h1>}/></Routes></MemoryRouter>));
+it('keeps the signed-in identity and sign-out control visible when entering private review',()=>{render();expect(host.textContent).toContain('Signed in asreviewer@example.org');act(()=>host.querySelector('a').click());expect(host.querySelector('h1').textContent).toBe('Editor');expect(host.textContent).toContain('reviewer@example.org');expect(host.querySelector('button').textContent).toBe('Sign out');});
+it('distinguishes loading and signed-out states without showing a stale identity',()=>{session.loaded=false;session.signedIn=false;render();expect(host.textContent).toContain('Checking sign-in');expect(host.textContent).not.toContain('Signed in as');session.loaded=true;render();expect(host.textContent).toContain('You are signed out');expect(host.querySelector('button')).toBeNull();expect(host.textContent).not.toContain('reviewer@example.org');});
+it('allows an unsaved editor to cancel sign-out before changing the session',async()=>{render();const cancel=e=>e.preventDefault();window.addEventListener('rootworks:signout-request',cancel);try{await act(async()=>host.querySelector('button').click());expect(session.signOut).not.toHaveBeenCalled();}finally{window.removeEventListener('rootworks:signout-request',cancel);}await act(async()=>host.querySelector('button').click());expect(session.signOut).toHaveBeenCalledWith({redirectUrl:'/'});});

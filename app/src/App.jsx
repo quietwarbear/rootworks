@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import MapPage from './pages/Map.jsx';
 const Editor = lazy(() => import('./pages/Editor.jsx'));
+import AccountStatus from './components/AccountStatus.jsx';
 import ThemeSelect from './components/ThemeSelect.jsx';
 import Book from './pages/Book.jsx';
 import Privacy from './pages/Privacy.jsx';
@@ -38,6 +39,7 @@ export default function App() {
         </nav>
         <ThemeSelect />
       </header>
+      <AccountStatus />
       <main id="main">
         <Routes>
           <Route path="/" element={<Home />} />

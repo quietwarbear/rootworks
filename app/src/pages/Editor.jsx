@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ClerkProvider, SignIn, useAuth, UserButton } from '@clerk/react';
+import { SignIn, useAuth } from '@clerk/react';
 import { reviewRequest } from '../lib/review-api.js';
 import RegionMap from '../components/RegionMap.jsx';
 import { download } from '../lib/journal.js';
@@ -14,7 +14,7 @@ export function ReviewForm({kind,initial,checks,records,save,onClose}){
   const [busy,setBusy]=useState(false);
   const dirty=JSON.stringify(data)!==JSON.stringify(clean(base));
   const update=(key,value)=>{setData(d=>({...d,[key]:value}));setMessage('');};
-  useEffect(()=>{if(!dirty)return;const warn=e=>{e.preventDefault();e.returnValue='';};const link=e=>{if(e.target.closest('a')&&!window.confirm('Leave with unsaved changes? Download your working copy or save first.'))e.preventDefault();};window.addEventListener('beforeunload',warn);document.addEventListener('click',link,true);return()=>{window.removeEventListener('beforeunload',warn);document.removeEventListener('click',link,true);};},[dirty]);
+  useEffect(()=>{if(!dirty)return;const warn=e=>{e.preventDefault();e.returnValue='';};const link=e=>{if(e.target.closest('a')&&!window.confirm('Leave with unsaved changes? Download your working copy or save first.'))e.preventDefault();};const signOut=e=>{if(!window.confirm('You have unsaved changes. Sign out and discard them?'))e.preventDefault();};window.addEventListener('rootworks:signout-request',signOut);window.addEventListener('beforeunload',warn);document.addEventListener('click',link,true);return()=>{window.removeEventListener('rootworks:signout-request',signOut);window.removeEventListener('beforeunload',warn);document.removeEventListener('click',link,true);};},[dirty]);
   const field=(key,label,multi=false)=> <label key={key}>{label}{multi?<textarea rows={key==='body'?12:4} value={data[key]} onChange={e=>update(key,e.target.value)}/>:<input value={data[key]} onChange={e=>update(key,e.target.value)} required={key==='title'}/>}</label>;
   const lines=(key,label)=><label>{label}<textarea rows={4} value={data[key].join('\n')} onChange={e=>update(key,e.target.value.split('\n'))}/><small>One citation or item per line. Include page numbers or direct source URLs where available.</small></label>;
   const choose=(key,label,items)=><fieldset><legend>{label}</legend>{items.map(item=><label className="check-row" key={item.slug}><input type="checkbox" checked={data[key].includes(item.slug)} onChange={e=>update(key,e.target.checked?[...data[key],item.slug]:data[key].filter(x=>x!==item.slug))}/>{item.title}</label>)}{!items.length&&<p>Add a region or note first.</p>}</fieldset>;
@@ -58,12 +58,12 @@ function SignedReview(){
   const call=useCallback(async(path,options)=>reviewRequest(path,{...options,token:await getToken()}),[getToken]);
   if(!isLoaded)return <p>Loading sign-in…</p>;
   if(!isSignedIn)return <SignIn routing="hash" forceRedirectUrl="/editor"/>;
-  return <><UserButton/><ReviewWorkspace key={sessionId} call={call}/></>;
+  return <ReviewWorkspace key={sessionId} call={call}/>;
 }
 export default function Editor(){
   const [config,setConfig]=useState(null),[error,setError]=useState('');
   useEffect(()=>{const controller=new AbortController();reviewRequest('/auth/config',{signal:controller.signal}).then(setConfig).catch(e=>{if(e.name!=='AbortError')setError(e.message);});return()=>controller.abort();},[]);
   return <section><h1>Private library review</h1><p className="lede">Review plant entries, lineage notes, sources, safety notes, and the regional map before publication.</p>
-    {error?<p role="alert">{error}</p>:!config?<p>Checking review availability…</p>:!config.enabled?<p>Private sign-in is not configured yet. Drafts remain inaccessible to public visitors.</p>:<ClerkProvider publishableKey={config.publishableKey} afterSignOutUrl="/editor"><SignedReview/></ClerkProvider>}
+    {error?<p role="alert">{error}</p>:!config?<p>Checking review availability…</p>:!config.enabled?<p>Private sign-in is not configured yet. Drafts remain inaccessible to public visitors.</p>:<SignedReview/>}
   </section>;
 }
