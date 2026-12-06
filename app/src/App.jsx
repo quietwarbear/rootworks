@@ -5,7 +5,7 @@ import AccountStatus from './components/AccountStatus.jsx';
 import ThemeSelect from './components/ThemeSelect.jsx';
 import Book from './pages/Book.jsx';
 import Privacy from './pages/Privacy.jsx';
-import { Routes, Route, NavLink, Link } from 'react-router-dom';
+import { Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
 import PageMetadata from './components/PageMetadata.jsx';
 import Home from './pages/Home.jsx';
 import Library from './pages/Library.jsx';
@@ -20,7 +20,11 @@ export const DISCLAIMER =
   'This is cultural and historical information, not medical advice. For any health concern, see a doctor.';
 
 export default function App() {
+  const { pathname } = useLocation();
+  const privateEditor = /^\/editor(?:\/|$)/.test(pathname);
   return (
+    <>
+    {!privateEditor && <div className="botanical-background" aria-hidden="true" />}
     <div className="shell">
       <PageMetadata />
       <a className="skip" href="#main">Skip to content</a>
@@ -62,5 +66,6 @@ export default function App() {
         <p className="fine">Rootworks · a cultural heritage project · Ubuntu Markets LLC</p>
       </footer>
     </div>
+    </>
   );
 }
