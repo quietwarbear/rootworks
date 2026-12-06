@@ -1,7 +1,42 @@
 // The family journal lives only in this browser. Nothing is sent to a server.
 export const STORAGE_KEY = 'rootworks.journal.v1';
 
+export const DRAFT_KEY = 'rootworks.journal.draft.v1';
 let memoryFallback = [];
+let draftFallback;
+
+export function loadDraft() {
+  if (draftFallback !== undefined) return draftFallback;
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(DRAFT_KEY));
+    if (!raw || typeof raw.id !== 'string') return null;
+    const clean = { id: raw.id };
+    for (const field of FIELDS) clean[field.key] = typeof raw[field.key] === 'string' ? raw[field.key] : '';
+    return clean;
+  } catch { return null; }
+}
+
+export function saveDraft(draft) {
+  if (draft) draftFallback = draft;
+  try {
+    if (draft) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else window.localStorage.removeItem(DRAFT_KEY);
+    draftFallback = draft;
+    return true;
+  } catch { return false; }
+}
+
+export function moveToTrash(entries, id) {
+  return entries.map(entry => entry.id === id ? { ...entry, deletedAt: new Date().toISOString() } : entry);
+}
+
+export function restoreEntry(entries, id) {
+  return entries.map(entry => {
+    if (entry.id !== id) return entry;
+    const { deletedAt, ...restored } = entry;
+    return restored;
+  });
+}
 
 export function storageAvailable() {
   try {
@@ -91,6 +126,7 @@ export function parseImport(text) {
       const clean = emptyEntry();
       for (const f of FIELDS) if (typeof e[f.key] === 'string') clean[f.key] = e[f.key];
       if (typeof e.id === 'string') clean.id = e.id;
+      if (typeof e.deletedAt === 'string' && e.deletedAt) clean.deletedAt = e.deletedAt;
       return clean;
     });
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { STORAGE_KEY, emptyEntry, loadEntries, mergeEntries, parseImport, saveEntries, toMarkdown } from '../journal.js';
+import { STORAGE_KEY, emptyEntry, loadEntries, mergeEntries, parseImport, saveEntries, toMarkdown, moveToTrash, restoreEntry } from '../journal.js';
 
 describe('journal', () => {
   beforeEach(() => window.localStorage.clear());
@@ -40,6 +40,14 @@ describe('journal', () => {
 
   it('rejects a null backup with a useful error', () => {
     expect(() => parseImport('null')).toThrow('not a Rootworks journal export');
+  });
+
+  it('round-trips deleted entries in a backup and restores all fields', () => {
+    const original = { ...emptyEntry(), title: 'Keep me', story: 'Full story' };
+    const deleted = moveToTrash([original], original.id);
+    const imported = parseImport(JSON.stringify({entries: deleted}));
+    expect(imported[0].deletedAt).toBeTruthy();
+    expect(restoreEntry(imported, original.id)).toEqual([original]);
   });
 
   it('exports readable text', () => {

@@ -4,6 +4,10 @@ import {
   download,
   emptyEntry,
   loadEntries,
+  loadDraft,
+  saveDraft,
+  moveToTrash,
+  restoreEntry,
   localDate,
   mergeEntries,
   parseImport,
@@ -14,27 +18,39 @@ import {
 
 export default function Journal() {
   const [entries, setEntries] = useState(() => loadEntries());
-  const [draft, setDraft] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [draft, setDraft] = useState(() => loadDraft());
+  const [draftPersistent, setDraftPersistent] = useState(true);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [message, setMessage] = useState('');
   const [persistent, setPersistent] = useState(() => storageAvailable());
   const fileInput = useRef(null);
 
   useEffect(() => {
-    if (!draft) return;
+    if (!draft || draftPersistent) return;
     const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [draft]);
+  }, [draft, draftPersistent]);
 
   function persist(next, success) {
     const saved = saveEntries(next);
     setEntries(next);
     setPersistent(saved);
     setMessage(saved ? success : 'Not saved to this device. Export a backup now to keep these entries.');
+    return saved;
   }
 
-  const sorted = [...entries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  function updateDraft(next) {
+    const saved = saveDraft(next);
+    if (next || saved) setDraft(next);
+    setDraftPersistent(saved);
+    setConfirmDiscard(false);
+    if (!next && !saved) setMessage('The recovery draft could not be cleared. It is still shown here; try again when browser storage is available.');
+    return saved;
+  }
+
+  const trash = entries.filter(entry => entry.deletedAt);
+  const sorted = entries.filter(entry => !entry.deletedAt).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
   function save(e) {
     e.preventDefault();
@@ -43,14 +59,14 @@ export default function Journal() {
       return;
     }
     const exists = entries.some((x) => x.id === draft.id);
-    persist(exists ? entries.map((x) => (x.id === draft.id ? draft : x)) : [...entries, draft], 'Saved on this device.');
-    setDraft(null);
+    const saved = persist(exists ? entries.map((x) => (x.id === draft.id ? draft : x)) : [...entries, draft], 'Saved on this device.');
+    if (saved) {
+      if (!updateDraft(null)) setMessage('Entry saved. The recovery draft could not be cleared; it remains open.');
+    }
   }
 
   function remove(id) {
-    persist(entries.filter((x) => x.id !== id), 'Entry deleted.');
-    setConfirmDelete(null);
-
+    persist(moveToTrash(entries, id), 'Moved to Recently deleted. You can restore it below.');
   }
 
   async function importFile(ev) {
@@ -87,12 +103,12 @@ export default function Journal() {
       )}
 
       <div className="toolbar">
-        <button className="button" onClick={() => { setDraft(emptyEntry()); setMessage(''); }} disabled={!!draft}>
+        <button className="button" onClick={() => { updateDraft(emptyEntry()); setMessage(''); }} disabled={!!draft}>
           New entry
         </button>
         <button
           className="button secondary"
-          disabled={!entries.length}
+          disabled={!sorted.length}
           onClick={() => download(`rootworks-journal-${stamp}.md`, toMarkdown(sorted), 'text/markdown')}
         >
           Export as text
@@ -120,6 +136,8 @@ export default function Journal() {
 
       {draft && (
         <form className="entry-form" onSubmit={save}>
+          <p role="status">{draftPersistent ? 'Your draft is kept on this device as you write. Return here to continue.' : 'Draft recovery could not be saved. Download your draft before leaving.'}</p>
+          <button type="button" className="button secondary" onClick={() => download(`rootworks-draft-${stamp}.json`, JSON.stringify({ app: 'rootworks', version: 1, entries: [draft] }, null, 2), 'application/json')}>Download draft</button>
           {FIELDS.map((f) => (
             <label key={f.key}>
               <span>{f.label}</span>
@@ -128,21 +146,22 @@ export default function Journal() {
                   rows={4}
                   value={draft[f.key]}
                   placeholder={f.placeholder}
-                  onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                  onChange={(e) => updateDraft({ ...draft, [f.key]: e.target.value })}
                 />
               ) : (
                 <input
                   type={f.type || 'text'}
                   value={draft[f.key]}
                   placeholder={f.placeholder}
-                  onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                  onChange={(e) => updateDraft({ ...draft, [f.key]: e.target.value })}
                 />
               )}
             </label>
           ))}
           <div className="toolbar">
             <button type="submit" className="button">Save entry</button>
-            <button type="button" className="button secondary" onClick={() => setDraft(null)}>Cancel</button>
+            <button type="button" className="button secondary" onClick={() => setConfirmDiscard(true)}>Discard draft</button>
+            {confirmDiscard && <span>Discard this draft? <button type="button" className="link" onClick={() => updateDraft(null)}>Yes, discard draft</button> <button type="button" className="link" onClick={() => setConfirmDiscard(false)}>Keep writing</button></span>}
           </div>
         </form>
       )}
@@ -168,21 +187,18 @@ export default function Journal() {
                 ) : null,
               )}
               <div className="toolbar">
-                <button className="link" disabled={!!draft} onClick={() => { setDraft({ ...e }); setMessage(''); }}>Edit</button>
-                {confirmDelete === e.id ? (
-                  <>
-                    <span>Delete this entry for good?</span>
-                    <button className="link danger" onClick={() => remove(e.id)}>Yes, delete</button>
-                    <button className="link" onClick={() => setConfirmDelete(null)}>Keep it</button>
-                  </>
-                ) : (
-                  <button className="link" onClick={() => setConfirmDelete(e.id)}>Delete</button>
-                )}
+                <button className="link" disabled={!!draft} onClick={() => { updateDraft({ ...e }); setMessage(''); }}>Edit</button>
+                <button className="link" disabled={!!draft} onClick={() => remove(e.id)}>Move to trash</button>
               </div>
             </li>
           ))}
         </ol>
       )}
+      <section aria-labelledby="trash-heading" className="empty">
+        <h2 id="trash-heading">Recently deleted ({trash.length})</h2>
+        <p>Entries stay here until you restore them. They are included in backups. Clearing browser data also clears this list.</p>
+        {trash.map(entry => <div key={entry.id} className="toolbar"><span>{entry.title || 'Untitled'}</span><button className="button secondary" disabled={!!draft} onClick={() => persist(restoreEntry(entries, entry.id), 'Entry restored.')}>Restore {entry.title || 'Untitled'}</button></div>)}
+      </section>
     </section>
   );
 }

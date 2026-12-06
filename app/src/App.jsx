@@ -1,9 +1,11 @@
 import { Routes, Route, NavLink, Link } from 'react-router-dom';
+import PageMetadata from './components/PageMetadata.jsx';
 import Home from './pages/Home.jsx';
 import Library from './pages/Library.jsx';
 import Plant from './pages/Plant.jsx';
 import Lineage from './pages/Lineage.jsx';
 import Journal from './pages/Journal.jsx';
+import Contact from './pages/Contact.jsx';
 import About from './pages/About.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -13,6 +15,7 @@ export const DISCLAIMER =
 export default function App() {
   return (
     <div className="shell">
+      <PageMetadata />
       <a className="skip" href="#main">Skip to content</a>
       <header className="site-header">
         <Link to="/" className="brand" aria-label="Rootworks home">
@@ -34,11 +37,13 @@ export default function App() {
           <Route path="/lineage" element={<Lineage />} />
           <Route path="/journal" element={<Journal />} />
           <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <footer className="site-footer">
         <p className="disclaimer">{DISCLAIMER}</p>
+        <p><Link to="/contact">Contact &amp; corrections</Link></p>
         <p className="fine">Rootworks · a cultural heritage project · Ubuntu Markets LLC</p>
       </footer>
     </div>

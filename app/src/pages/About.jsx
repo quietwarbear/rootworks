@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { DISCLAIMER } from '../App.jsx';
 
 export default function About() {
@@ -24,6 +25,9 @@ export default function About() {
 
       <h2>Your journal is yours</h2>
       <p>The family journal is stored only in your browser on this device. We never see it. Export it any time to keep a copy or move it to another device.</p>
+
+      <h2>Help us keep the record clear</h2>
+      <p>Found a missing source or a problem with the app? Visit <Link to="/contact">Contact &amp; corrections</Link> for our public reporting channel.</p>
 
       <p className="disclaimer">{DISCLAIMER}</p>
     </section>
