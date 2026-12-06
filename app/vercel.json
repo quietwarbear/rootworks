@@ -5,6 +5,10 @@
       "destination": "/editor/index.html"
     },
     {
+      "source": "/history",
+      "destination": "/history/index.html"
+    },
+    {
       "source": "/map",
       "destination": "/map/index.html"
     },
