@@ -212,14 +212,14 @@ button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 2p
 @media (max-width: 960px) {
   /* Reveal only soft edge shadows; the center remains an opaque reading area. */
   .botanical-background + .shell {
-    background: linear-gradient(to right, transparent, var(--bg) 56px, var(--bg) calc(100% - 56px), transparent);
+    background: linear-gradient(to right, transparent, var(--bg) 80px, var(--bg) calc(100% - 80px), transparent);
   }
   .botanical-background::before, .botanical-background::after {
-    width: 190px; height: 560px; opacity: .055; filter: blur(2px);
+    width: 240px; height: 560px; opacity: .085; filter: blur(2px);
     transform-origin: center; animation-name: botanical-mobile-sway;
   }
-  .botanical-background::before { left: -90px; top: 10vh; rotate: 12deg; }
-  .botanical-background::after { right: -100px; bottom: -80px; rotate: -168deg; }
+  .botanical-background::before { left: -70px; top: 10vh; rotate: 12deg; }
+  .botanical-background::after { right: -80px; bottom: -80px; rotate: -168deg; }
 }
 @keyframes botanical-mobile-sway {
   from { transform: translate3d(-3px, 0, 0) rotate(-2deg); }
