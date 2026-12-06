@@ -33,7 +33,8 @@ export function createApp({store, auth, publishableKey='', backupStatus=()=>({en
     try{req.reviewer=await auth.authenticate(req);next();}catch(e){res.status(e.status||401).json({error:e.message});}
   });
   app.use('/api/editor',express.json({limit:'256kb',strict:true}));
-  app.get('/api/editor/me',(req,res)=>res.json({email:req.reviewer.email,checks:CHECKS,canPublish:false,backup:backupStatus()}));
+  app.get('/api/editor/recovery-key',(req,res)=>res.json({key:store.recoveryKey(req.reviewer.id||req.reviewer.email)}));
+  app.get('/api/editor/me',(req,res)=>res.json({id:req.reviewer.id,email:req.reviewer.email,checks:CHECKS,canPublish:false,backup:backupStatus()}));
   app.get('/api/editor/:kind',(req,res)=>{
     if(!CHECKS[req.params.kind]) return res.sendStatus(404);
     res.json(store.list(req.params.kind));

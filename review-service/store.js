@@ -1,13 +1,19 @@
+import { randomBytes } from 'node:crypto';
 import { DatabaseSync, backup } from 'node:sqlite';
 export function createStore(path) {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+    CREATE TABLE IF NOT EXISTS recovery_keys (user_id TEXT PRIMARY KEY, key TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(kind,slug));
     CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, kind TEXT, slug TEXT, revision INTEGER, actor TEXT, at TEXT, data TEXT);
     CREATE TABLE IF NOT EXISTS published (kind TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(kind,slug));`);
   const unpack = row => row ? {...JSON.parse(row.data), revision: row.revision} : null;
   return {
-    revision: () => db.prepare('SELECT COALESCE(MAX(id),0) AS revision FROM history').get().revision,
+    revision: () => db.prepare('SELECT COALESCE(MAX(id),0) + (SELECT COUNT(*) FROM recovery_keys) AS revision FROM history').get().revision,
+    recoveryKey(userId) {
+      db.prepare('INSERT OR IGNORE INTO recovery_keys(user_id,key) VALUES (?,?)').run(userId,randomBytes(32).toString('base64'));
+      return db.prepare('SELECT key FROM recovery_keys WHERE user_id=?').get(userId).key;
+    },
     snapshot: path => backup(db,path),
     list: kind => db.prepare('SELECT * FROM records WHERE kind=? ORDER BY slug').all(kind).map(unpack),
     get: (kind, slug) => unpack(db.prepare('SELECT * FROM records WHERE kind=? AND slug=?').get(kind,slug)),

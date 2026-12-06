@@ -46,3 +46,9 @@ The dedicated Railway service is running at `https://rootworks-review-production
 Clerk production account and server credentials are configured. All six production DNS records were verified in Clerk and the authentication domain serves valid HTTPS; Shy's real sign-in and save flow has **not** been verified. The allowlist is `shy@ubuntu-village.org`, requiring a verified email and active session. No invitation has been sent. Railway native volume backups require Pro, so automatic encrypted snapshots now go to a separate private object-storage bucket on the existing plan. See [BACKUPS.md](BACKUPS.md) for scheduling, retention, recovery, verification and costs. The editor still provides a full private JSON export. A volume and its on-volume history alone are not independent backups.
 
 The website changes were merged to main at `9923fdd`; Vercel deployed that commit and GitHub checks passed. Vercel has the production public API URL configured. No starter content is published, and this service intentionally offers no publication endpoint.
+
+### Private autosave and browser recovery
+
+The editor saves after about one second without typing (or five seconds of continuous editing). Successful responses acknowledge the revision without replacing newer typing. Network errors retry with a capped delay; revision conflicts pause for explicit comparison. Saving and review status changes remain private.
+
+Pending changes are encrypted with AES-GCM in browser storage. Each authorized reviewer receives a stable, random key from `/api/editor/recovery-key`; the key remains in memory in the browser and is stored in the private SQLite database, including its encrypted backups. Browser recovery is scoped to reviewer, entry type and identifier. An unreadable copy locks the form rather than overwriting it. Clearing browser storage removes these copies. Downloaded working copies are plaintext and should be kept private.
