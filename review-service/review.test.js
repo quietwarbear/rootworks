@@ -24,3 +24,19 @@ test('recovery keys require reviewer access, remain stable, are scoped per user 
  const {store,request}=await setup(t);assert.equal((await request('/editor/recovery-key')).status,401);assert.equal((await request('/editor/recovery-key',{headers:{Authorization:'Bearer monitor-only'}})).status,401);
  const before=store.revision(),headers={Authorization:'Bearer allowed'};const response=await request('/editor/recovery-key',{headers});assert.match(response.headers.get('cache-control'),/no-store/);const {key}=await response.json();assert.equal(Buffer.from(key,'base64').length,32);assert.equal(store.revision(),before+1);assert.equal((await(await request('/editor/recovery-key',{headers})).json()).key,key);assert.equal(store.revision(),before+1);assert.notEqual(store.recoveryKey('different-user'),key);
 });
+
+test('private history compares saved versions and restores as a new draft with optimistic concurrency',async t=>{
+ const {store,request}=await setup(t),headers={Authorization:'Bearer allowed','Content-Type':'application/json'};
+ const first=store.save('plants',record('reviewed'),0,'first-reviewer');store.save('plants',{...record(),body:'Newer text'},1,'second-reviewer');
+ for(const path of ['/editor/plants/private-test/history','/editor/plants/private-test/history/1'])assert.equal((await request(path)).status,401);
+ const list=await request('/editor/plants/private-test/history',{headers});assert.match(list.headers.get('cache-control'),/no-store/);assert.deepEqual((await list.json()).versions.map(x=>x.revision),[2,1]);
+ const detail=await(await request('/editor/plants/private-test/history/2',{headers})).json();assert.equal(detail.record.body,'Newer text');assert.equal(detail.previous.body,first.body);
+ const restore=(revision,version)=>request('/editor/plants/private-test/restore',{method:'POST',headers,body:JSON.stringify({revision,version,data:{status:'published'}})});
+ assert.equal((await restore(1,1)).status,409);assert.equal((await restore(2,999)).status,404);const response=await restore(2,1);assert.equal(response.status,200);const saved=await response.json();assert.equal(saved.revision,3);assert.equal(saved.body,first.body);assert.equal(saved.status,'draft');assert.deepEqual(saved.checks,[]);assert.equal(saved.updatedBy,'reviewer@example.test');assert.equal(store.version('plants','private-test',2).body,'Newer text');assert.equal(store.version('plants','private-test',1).status,'reviewed');assert.deepEqual(store.publicList('plants'),[]);
+ assert.equal((await request('/editor/plants/private-test/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:3,version:1})})).status,401);
+ assert.equal((await request('/editor/lineage/private-test/history/1',{headers})).status,404);
+ for(const kind of ['lineage','regions']){const data=validated(kind,{slug:'note',title:'Private note',body:'Original'});store.save(kind,data,0,'seed');store.save(kind,{...data,body:'Changed'},1,'seed');const r=await request(`/editor/${kind}/note/restore`,{method:'POST',headers,body:JSON.stringify({revision:2,version:1})});assert.equal(r.status,200);assert.equal((await r.json()).body,'Original');assert.deepEqual(store.publicList(kind),[]);}
+});
+test('history pagination does not omit or duplicate older revisions',async t=>{
+ const {store,request}=await setup(t);for(let i=0;i<53;i++)store.save('plants',{...record(),body:String(i)},i,'reviewer');const headers={Authorization:'Bearer allowed'};const first=await(await request('/editor/plants/private-test/history',{headers})).json();assert.equal(first.versions.length,50);const second=await(await request(`/editor/plants/private-test/history?before=${first.nextBefore}`,{headers})).json();assert.deepEqual(second.versions.map(x=>x.revision),[3,2,1]);assert.equal(second.nextBefore,null);
+});

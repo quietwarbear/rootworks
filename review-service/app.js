@@ -44,6 +44,34 @@ export function createApp({store, auth, publishableKey='', backupStatus=()=>({en
     const item=store.get(req.params.kind,req.params.slug);
     item?res.json(item):res.status(404).json({error:'Not found'});
   });
+  app.get('/api/editor/:kind/:slug/history',(req,res)=>{
+    const {kind,slug}=req.params;
+    if(!CHECKS[kind]||!store.get(kind,slug))return res.sendStatus(404);
+    const before=req.query.before===undefined?Number.MAX_SAFE_INTEGER:Number(req.query.before);
+    if(!Number.isSafeInteger(before)||before<1)return res.status(422).json({error:'Invalid history cursor'});
+    const versions=store.history(kind,slug,before);
+    res.json({versions,nextBefore:versions.length===50?versions.at(-1).revision:null});
+  });
+  app.get('/api/editor/:kind/:slug/history/:version',(req,res)=>{
+    const {kind,slug,version}=req.params;
+    if(!CHECKS[kind]||!Number.isSafeInteger(Number(version))||Number(version)<1)return res.sendStatus(404);
+    const record=store.version(kind,slug,Number(version));
+    if(!record)return res.sendStatus(404);
+    res.json({record,previous:store.version(kind,slug,Number(version)-1)});
+  });
+  app.post('/api/editor/:kind/:slug/restore',(req,res,next)=>{
+    try{
+      const {kind,slug}=req.params,{revision,version}=req.body||{};
+      if(!CHECKS[kind])return res.sendStatus(404);
+      if(!Number.isSafeInteger(revision)||revision<1||!Number.isSafeInteger(version)||version<1)return res.status(422).json({error:'Valid current and historical revisions are required'});
+      const old=store.version(kind,slug,version);
+      if(!old)return res.sendStatus(404);
+      // Restore only saved server content, and require a fresh review. Never mutate history or public snapshots.
+      const {revision:oldRevision,updatedAt,updatedBy,...content}=old;
+      const data=validated(kind,{...content,status:'draft',checks:[]});
+      res.json(store.save(kind,data,revision,req.reviewer.email));
+    }catch(e){next(e);}
+  });
   app.put('/api/editor/:kind/:slug',(req,res,next)=>{
     try{
       const {kind,slug}=req.params;

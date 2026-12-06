@@ -52,3 +52,9 @@ The website changes were merged to main at `9923fdd`; Vercel deployed that commi
 The editor saves after about one second without typing (or five seconds of continuous editing). Successful responses acknowledge the revision without replacing newer typing. Network errors retry with a capped delay; revision conflicts pause for explicit comparison. Saving and review status changes remain private.
 
 Pending changes are encrypted with AES-GCM in browser storage. Each authorized reviewer receives a stable, random key from `/api/editor/recovery-key`; the key remains in memory in the browser and is stored in the private SQLite database, including its encrypted backups. Browser recovery is scoped to reviewer, entry type and identifier. An unreadable copy locks the form rather than overwriting it. Clearing browser storage removes these copies. Downloaded working copies are plaintext and should be kept private.
+
+### Private version history
+
+Authenticated reviewers can list saved revisions in pages of 50 and inspect a version alongside its predecessor. History covers plant entries, lineage notes and regions, including notes, citations, associations and map coordinates. It uses the existing immutable history table; earlier autosaves are available too.
+
+Restoring posts a historical version number and the expected current revision. The service reads the saved content itself, resets status to draft and clears review checks, then appends a new revision using the normal optimistic save transaction. Stale restores return 409. Original revisions and public snapshots are never changed. The editor requires pending edits to finish saving before restore and locks its fields while history is open. History endpoints inherit reviewer authentication and private/no-store headers.

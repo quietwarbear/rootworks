@@ -6,6 +6,7 @@ export function createStore(path) {
     CREATE TABLE IF NOT EXISTS recovery_keys (user_id TEXT PRIMARY KEY, key TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(kind,slug));
     CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, kind TEXT, slug TEXT, revision INTEGER, actor TEXT, at TEXT, data TEXT);
+    CREATE INDEX IF NOT EXISTS history_entry_revision ON history(kind,slug,revision);
     CREATE TABLE IF NOT EXISTS published (kind TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(kind,slug));`);
   const unpack = row => row ? {...JSON.parse(row.data), revision: row.revision} : null;
   return {
@@ -17,6 +18,8 @@ export function createStore(path) {
     snapshot: path => backup(db,path),
     list: kind => db.prepare('SELECT * FROM records WHERE kind=? ORDER BY slug').all(kind).map(unpack),
     get: (kind, slug) => unpack(db.prepare('SELECT * FROM records WHERE kind=? AND slug=?').get(kind,slug)),
+    history: (kind,slug,before=Number.MAX_SAFE_INTEGER) => db.prepare('SELECT revision,actor,at FROM history WHERE kind=? AND slug=? AND revision<? ORDER BY revision DESC LIMIT 50').all(kind,slug,before),
+    version: (kind,slug,revision) => unpack(db.prepare('SELECT data,revision FROM history WHERE kind=? AND slug=? AND revision=?').get(kind,slug,revision)),
     publicList: kind => db.prepare('SELECT data FROM published WHERE kind=? ORDER BY slug').all(kind).map(x => JSON.parse(x.data)),
     save(kind, data, revision, actor) {
       db.exec('BEGIN IMMEDIATE');

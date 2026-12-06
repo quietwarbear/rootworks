@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SignIn, useAuth } from '@clerk/react';
 import { reviewRequest } from '../lib/review-api.js';
+import ReviewHistory from '../components/ReviewHistory.jsx';
 import RegionMap from '../components/RegionMap.jsx';
 import { blank, clean } from '../lib/review-record.js';
 import { recoveryKey, recoveryId, createRecovery } from '../lib/editor-recovery.js';
 import { usePrivateAutosave } from '../lib/use-private-autosave.js';
 import { download } from '../lib/journal.js';
 const kinds={plants:'Plants',lineage:'Lineage notes',regions:'Regions'};
-export function ReviewForm({kind,initial,checks,records,save,loadLatest,onClose,owner='',encryptionKey=null}){
+export function ReviewForm({kind,initial,checks,records,save,loadLatest,onClose,owner='',encryptionKey=null,call,onRestore}){
+  const [historyOpen,setHistoryOpen]=useState(false),[restoring,setRestoring]=useState(false);
+  const restore=async version=>{setRestoring(true);try{await onRestore(kind,base.slug,version,base.revision);}finally{setRestoring(false);}};
   const recovery=useMemo(()=>encryptionKey&&owner?createRecovery(encryptionKey,recoveryId(owner,kind,initial.slug)):null,[encryptionKey,owner,kind,initial.slug]);
   const {data,base,dirty,ready,busy,error,notice,conflict,localState,latest,change,saveNow,compare,resolve}=usePrivateAutosave({kind,initial,save,loadLatest,recovery});
   const update=(key,value)=>change({...data,[key]:value});
@@ -27,7 +30,8 @@ export function ReviewForm({kind,initial,checks,records,save,loadLatest,onClose,
     {notice?<p>{notice}</p>:null}
     {error?<p role="alert">{error}{!ready&&<button type="button" onClick={()=>window.location.reload()}>Reload and retry recovery</button>}</p>:null}
     {conflict?<section className="review-conflict"><h3>Resolve the saved version conflict</h3><p>Your working copy is still in this form. Download it before choosing which version to keep.</p><button type="button" onClick={compare}>Compare with latest saved entry</button>{latest?<><h4>Latest saved entry: {latest.title}</h4><p className="book-text">{latest.body}</p><p>Private review notes: {latest.reviewNotes||'None'}</p><button type="button" onClick={()=>resolve(false)}>Replace saved entry with my working copy</button><button type="button" onClick={()=>resolve(true)}>Use saved entry instead</button></>:null}</section>:null}
-    <fieldset disabled={!ready} className="editor-fields">
+    {Boolean(base.revision)&&call?<><button type="button" disabled={restoring} onClick={()=>setHistoryOpen(!historyOpen)}>{historyOpen?'Close version history':'View version history'}</button>{historyOpen&&<ReviewHistory kind={kind} record={base} call={call} canRestore={ready&&!dirty&&!busy&&!conflict&&!restoring} onRestore={restore}/>}</>:null}
+    <fieldset disabled={!ready||historyOpen||restoring} className="editor-fields">
     <label>Entry identifier<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} disabled={Boolean(base.revision)||busy} value={data.slug} onChange={e=>update('slug',e.target.value)}/></label>
     {field('title','Title')}{field('summary','Short summary',true)}{field('body',kind==='plants'?'Historical account':'Text',true)}
     {kind==='plants'&&<>{field('botanicalName','Botanical name')}{lines('otherNames','Other names')}{['toxicity','interactions','pregnancy'].map(key=><label key={key}>Safety: {key}<textarea rows={3} value={data.safety[key]||''} onChange={e=>update('safety',{...data.safety,[key]:e.target.value})}/></label>)}{lines('safetySources','Safety sources')}</>}
@@ -40,7 +44,7 @@ export function ReviewForm({kind,initial,checks,records,save,loadLatest,onClose,
     <label>Review status<select value={data.status} onChange={e=>update('status',e.target.value)}><option value="draft">Draft — private</option><option value="in_review">In review — private</option><option value="reviewed">Reviewed — still private</option></select></label>
     <p>Reviewing does not publish an entry. Publication is unavailable in this workspace.</p>
     </fieldset>
-    <div className="toolbar"><button className="button" disabled={busy||!ready||conflict} type="submit">{busy?'Saving…':'Save now privately'}</button><button type="button" onClick={()=>download(`rootworks-private-${data.slug||'draft'}.json`,JSON.stringify({kind,revision:base.revision||0,data},null,2),'application/json')}>Download working copy</button><button type="button" onClick={()=>{if(!dirty||window.confirm('Some changes have not reached the server yet. Leave this entry?'))onClose();}}>Back to workspace</button></div>
+    <div className="toolbar"><button className="button" disabled={busy||!ready||conflict||restoring} type="submit">{busy?'Saving…':'Save now privately'}</button><button type="button" onClick={()=>download(`rootworks-private-${data.slug||'draft'}.json`,JSON.stringify({kind,revision:base.revision||0,data},null,2),'application/json')}>Download working copy</button><button type="button" disabled={restoring} onClick={()=>{if(!dirty||window.confirm('Some changes have not reached the server yet. Leave this entry?'))onClose();}}>Back to workspace</button></div>
   </form>;
 }
 export function ReviewWorkspace({call}){
@@ -52,7 +56,7 @@ export function ReviewWorkspace({call}){
   const open=(kind,item)=>{setTab(kind);setEditing(item);};
   if(error)return <><p role="alert">{error}</p><button onClick={load}>Try again</button></>;
   if(!records)return <p role="status">Checking access and loading private entries…</p>;
-  if(editing)return <ReviewForm key={`${tab}:${editing.slug}`} kind={tab} initial={editing} checks={me.checks[tab]} records={records} save={save} owner={me.id||me.email} encryptionKey={encryptionKey} loadLatest={(kind,slug)=>call(`/editor/${kind}/${slug}`)} onClose={()=>setEditing(null)}/>;
+  if(editing)return <ReviewForm key={`${tab}:${editing.slug}:${editing.revision||0}`} kind={tab} initial={editing} call={call} onRestore={async(kind,slug,version,revision)=>{const saved=await call(`/editor/${kind}/${slug}/restore`,{method:'POST',body:{version,revision}});setRecords(old=>({...old,[kind]:old[kind].map(x=>x.slug===slug?saved:x)}));setEditing(saved);}} checks={me.checks[tab]} records={records} save={save} owner={me.id||me.email} encryptionKey={encryptionKey} loadLatest={(kind,slug)=>call(`/editor/${kind}/${slug}`)} onClose={()=>setEditing(null)}/>;
   return <><p className="review-banner">Private review · {me.email} · Nothing saved here is automatically published.</p>
     <p role="status" className="fine">{me.backup?.enabled ? me.backup.state==='retrying' ? 'Automatic backup is retrying. Download a private copy of your saved entries in the meantime.' : `Automatic backups check for saved edits every minute. ${me.backup.lastSuccessAt ? 'Last verified copy: '+new Date(me.backup.lastSuccessAt).toLocaleString()+'.' : 'The first backup is being prepared.'}` : 'Automatic backup is not configured. Download a private copy of your saved entries.'}</p>
     <button onClick={()=>download(`rootworks-private-review-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(records,null,2),'application/json')}>Download all saved entries</button><p className="fine">Keep this private backup somewhere secure. It includes review notes and all saved drafts.</p>
