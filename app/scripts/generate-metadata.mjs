@@ -1,3 +1,4 @@
+import { isPublished } from './public-content.mjs';
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { pageMetadata, metadataFor, metadataTags, SITE_URL } from '../src/lib/metadata.js';
 import { parseFrontMatter, slugify } from '../src/lib/frontmatter.js';
@@ -6,6 +7,7 @@ const plants = [];
 for (const filename of await readdir('../content/plants')) {
   if (!filename.endsWith('.md') || filename.startsWith('_') || filename.toLowerCase() === 'readme.md') continue;
   const { data } = parseFrontMatter(await readFile(`../content/plants/${filename}`, 'utf8'));
+  if (!isPublished(data)) continue;
   plants.push({ name: data.name || filename.slice(0, -3), slug: slugify(data.name || filename.slice(0, -3)) });
 }
 const template = (await readFile('dist/index.html', 'utf8')).replace(/<title>.*?<\/title>/s, '').replace(/<meta name="description"[^>]*>/, '');

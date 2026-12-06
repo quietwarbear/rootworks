@@ -1,0 +1,28 @@
+import { DatabaseSync } from 'node:sqlite';
+export function createStore(path) {
+  const db = new DatabaseSync(path);
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+    CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(kind,slug));
+    CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, kind TEXT, slug TEXT, revision INTEGER, actor TEXT, at TEXT, data TEXT);
+    CREATE TABLE IF NOT EXISTS published (kind TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(kind,slug));`);
+  const unpack = row => row ? {...JSON.parse(row.data), revision: row.revision} : null;
+  return {
+    list: kind => db.prepare('SELECT * FROM records WHERE kind=? ORDER BY slug').all(kind).map(unpack),
+    get: (kind, slug) => unpack(db.prepare('SELECT * FROM records WHERE kind=? AND slug=?').get(kind,slug)),
+    publicList: kind => db.prepare('SELECT data FROM published WHERE kind=? ORDER BY slug').all(kind).map(x => JSON.parse(x.data)),
+    save(kind, data, revision, actor) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const old = db.prepare('SELECT revision FROM records WHERE kind=? AND slug=?').get(kind,data.slug);
+        if ((old?.revision || 0) !== revision) throw Object.assign(new Error('Another edit was saved. Reload the entry before saving again; your text remains in the form.'), {status:409});
+        const next = revision + 1, at = new Date().toISOString();
+        const saved = {...data, updatedAt:at, updatedBy:actor};
+        db.prepare('INSERT INTO records VALUES (?,?,?,?) ON CONFLICT(kind,slug) DO UPDATE SET data=excluded.data,revision=excluded.revision').run(kind,data.slug,JSON.stringify(saved),next);
+        db.prepare('INSERT INTO history(kind,slug,revision,actor,at,data) VALUES (?,?,?,?,?,?)').run(kind,data.slug,next,actor,at,JSON.stringify(saved));
+        db.exec('COMMIT');
+        return {...saved, revision:next};
+      } catch(e) { db.exec('ROLLBACK'); throw e; }
+    },
+    close: () => db.close(),
+  };
+}

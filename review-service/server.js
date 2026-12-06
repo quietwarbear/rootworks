@@ -1,0 +1,12 @@
+import { importPacket } from './seed.js';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { createStore } from './store.js';
+import { makeAuth } from './auth.js';
+import { createApp } from './app.js';
+const path=process.env.REVIEW_DB_PATH;
+if(!path) throw new Error('Set REVIEW_DB_PATH to a file on a persistent volume.');
+mkdirSync(dirname(path),{recursive:true});
+const store=createStore(path);
+if(process.env.REVIEW_SEED_PATH) console.log(`Imported ${importPacket(store,JSON.parse(readFileSync(process.env.REVIEW_SEED_PATH,'utf8')))} new private drafts.`);
+createApp({store,auth:makeAuth(process.env),publishableKey:process.env.CLERK_PUBLISHABLE_KEY}).listen(process.env.PORT||3001,'0.0.0.0');

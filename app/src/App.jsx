@@ -1,3 +1,6 @@
+import { lazy, Suspense } from 'react';
+import MapPage from './pages/Map.jsx';
+const Editor = lazy(() => import('./pages/Editor.jsx'));
 import ThemeSelect from './components/ThemeSelect.jsx';
 import Book from './pages/Book.jsx';
 import Privacy from './pages/Privacy.jsx';
@@ -28,6 +31,7 @@ export default function App() {
         <nav aria-label="Main">
           <NavLink to="/library">Library</NavLink>
           <NavLink to="/lineage">Lineage</NavLink>
+          <NavLink to="/map">Map</NavLink>
           <NavLink to="/journal">Journal</NavLink>
           <NavLink to="/book">Family book</NavLink>
           <NavLink to="/about">About</NavLink>
@@ -44,13 +48,15 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/book" element={<Book />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/map" element={<MapPage />} />
+          <Route path="/editor/*" element={<Suspense fallback={<p>Loading private review…</p>}><Editor /></Suspense>} />
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <footer className="site-footer">
         <p className="disclaimer">{DISCLAIMER}</p>
-        <p><Link to="/contact">Contact &amp; corrections</Link> · <Link to="/privacy">Journal privacy</Link></p>
+        <p><Link to="/contact">Contact &amp; corrections</Link> · <Link to="/privacy">Journal privacy</Link> · <Link to="/editor">Private review</Link></p>
         <p className="fine">Rootworks · a cultural heritage project · Ubuntu Markets LLC</p>
       </footer>
     </div>

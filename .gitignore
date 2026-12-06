@@ -6,3 +6,7 @@ build/
 .DS_Store
 __pycache__/
 .claude/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+private-review-data/

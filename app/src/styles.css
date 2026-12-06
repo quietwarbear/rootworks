@@ -153,3 +153,25 @@ button.link:disabled { opacity: 0.45; cursor: not-allowed; }
   .book-page p { orphans: 3; widows: 3; }
   .book-page a { color: black; text-decoration: none; }
 }
+
+.map-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
+.region-map { width: 100%; height: auto; background: #dce8e8; border: 1px solid var(--line); border-radius: 12px; }
+.map-state { fill: #d5d4b9; stroke: #fffdf7; stroke-width: 1.6; }
+.map-water { fill: #405d67; font: italic 16px Georgia, serif; }
+.map-marker { cursor: pointer; }
+.map-marker circle { fill: #334b39; stroke: #fffdf7; stroke-width: 3; }
+.map-marker text { fill: white; font: bold 15px system-ui; pointer-events: none; }
+.map-marker.selected circle, .map-marker:focus circle { fill: #8b4d31; stroke: #201a10; stroke-width: 4; }
+.region-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.region-list button, .review-form button, .review-form select, .review-list button, .map-layout button { padding: 10px 14px; }
+button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 2px; }
+.review-banner { padding: 16px; border-left: 4px solid var(--gold); background: var(--surface); }
+.review-list { padding: 0; list-style: none; }
+.review-list button { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.review-list li { margin: 10px 0; }
+.review-list span { font-size: .8rem; }
+.review-form .check-row { display: flex; align-items: center; gap: 12px; }
+.review-form .check-row input { width: auto; }
+.review-form fieldset { border: 1px solid var(--line); }
+.review-form select { color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+@media(max-width: 700px) { .map-layout { grid-template-columns: 1fr; } .review-list button { flex-direction: column; } }

@@ -1,6 +1,8 @@
 export const SITE_URL = 'https://rootworkers.tech';
 export const pageMetadata = {
   '/': { title: 'Rootworks — Learn it. Keep it. Pass it on.', description: 'Keep Black American plant knowledge, family memories, and cultural lineage. Begin your own family journal with Rootworks.' },
+  '/editor': { title: 'Private library review | Rootworks', description: 'Sign in to review Rootworks draft content privately.', noindex: true },
+  '/map': { title: 'Places and lineage | Rootworks', description: 'Explore published regional notes and their connections to the plant library.' },
   '/library': { title: 'Plant & root library | Rootworks', description: 'Explore plant names, documented traditional uses as history, cultural lineage, sources, and safety notes.' },
   '/lineage': { title: 'Lineage notes | Rootworks', description: 'Learn about the families, communities, and places that carried Black American plant knowledge.' },
   '/journal': { title: 'Family keeping journal | Rootworks', description: 'Record family memories in a journal stored in your browser, with draft recovery, export, and entry restoration.', noindex: true },
@@ -11,6 +13,7 @@ export const pageMetadata = {
 };
 export function metadataFor(pathname, plants = []) {
   const path = pathname.replace(/\/+$/, '') || '/';
+  if (path.startsWith('/editor/')) return {...pageMetadata['/editor'], path:'/editor'};
   if (pageMetadata[path]) return { ...pageMetadata[path], path };
   const plant = plants.find(item => path === `/library/${item.slug}`);
   if (plant) return { title: `${plant.name} | Plant library | Rootworks`, description: `Read about ${plant.name}: documented traditional uses as history, cultural lineage, sources, and safety notes.`, path };

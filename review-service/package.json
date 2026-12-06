@@ -1,0 +1,1 @@
+{"name":"rootworks-private-review","private":true,"type":"module","engines":{"node":">=22.13"},"scripts":{"start":"node server.js","test":"node --test *.test.js","import":"node import.js"},"dependencies":{"@clerk/backend":"3.36.0","express":"5.2.1","zod":"4.6.7"}}

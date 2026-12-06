@@ -25,3 +25,17 @@ jobs:
       - run: npm run validate-content
       - run: npm test
       - run: npm run build
+  private-review:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: review-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: review-service/package-lock.json
+      - run: npm ci
+      - run: npm test

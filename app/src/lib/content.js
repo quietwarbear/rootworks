@@ -1,3 +1,4 @@
+import published from 'virtual:rootworks-public-content';
 import { parseFrontMatter, sections, slugify } from './frontmatter.js';
 
 // Files starting with "_" (like _TEMPLATE.md) and README.md are not entries.
@@ -57,16 +58,5 @@ export function searchPlants(plants, query) {
   );
 }
 
-const plantFiles = import.meta.glob('../../../content/plants/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
-const lineageFiles = import.meta.glob('../../../content/lineage/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
-
-export const plants = buildPlants(plantFiles);
-export const lineage = buildLineage(lineageFiles);
+export const plants = buildPlants(published.plants);
+export const lineage = buildLineage(published.lineage);

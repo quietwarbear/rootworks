@@ -1,0 +1,48 @@
+# Rootworks private review service
+
+Node 24 service for the existing Vite frontend. Draft data is never a static web asset. The family journal remains browser-only and separate.
+
+## Access
+
+Clerk session tokens are verified with the official backend SDK, exact issuer and authorized origins. Each request also checks the session is active and the primary email is verified, allowlisted, and not banned/locked. Configure the reviewer allowlist with `shy@ubuntu-village.org`. No automatic first-user admin, email-domain access, or browser-controlled role. There is no publication or deletion endpoint in this review release. Reviewed records remain private.
+
+Required backend variables:
+
+- `REVIEW_DB_PATH`: persistent volume path, e.g. `/data/review.sqlite` (not ephemeral deployment storage).
+- `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`: dedicated Rootworks Clerk instance.
+- `CLERK_ISSUER`: exact instance frontend API URL.
+- `ALLOWED_ORIGINS`: exact comma-separated frontend origins; production `https://rootworkers.tech`.
+- `REVIEWER_EMAILS`: exact comma-separated verified reviewer emails. Do not configure broad domain rules.
+- `PORT`: supplied by hosting, defaults to 3001.
+
+Frontend: set `VITE_REVIEW_API_URL` to the service's HTTPS origin. This is not a secret. Only the editor loads Clerk. Sign-in is disabled if server configuration is incomplete. Public requests read only a distinct published-snapshot table, currently empty. Drafts, counts, review notes, and private map associations require authorization. Responses use `no-store`; editor HTML is noindex.
+
+## Durable deployment
+
+Deploy `review-service/` separately as a single instance with a mounted persistent volume and daily volume backups. SQLite uses WAL, a busy timeout, atomic writes, append-only revision history, and optimistic revision checking. Do not run multiple replicas with separate volumes or place the database on ephemeral/serverless storage. Mount ownership must allow the Node process to write. Schedule and verify a backup restore before real review edits begin. Database/storage and Clerk provider administrators also have access; this is access control, not end-to-end encryption.
+
+## Private seed import
+
+Keep the seed outside this repository and outside frontend/public or build directories. It contains unverified editorial material. `npm run import -- /private/path/packet.json` requires `REVIEW_DB_PATH`. It imports absent slugs only, forces drafts, clears review checks, and never publishes. Do not include private consent documents in the seed. Use exact historical and safety citations during review; an imported citation is not an approval.
+
+Editing reviewed content resets its checklist. Save conflicts preserve form text. Unsaved edits are kept only in component memory, with navigation warnings and a downloadable working copy. Sign-out drops the workspace. Revision history is retained server-side; no automated expiry or purge is implemented.
+
+## Publication hold
+
+Review and publication are separate. There is deliberately no publication API in this release. A future explicitly authorized publishing step must validate source/safety/permission checks, strip private review metadata, require all referenced regions/lineage to be public, and create an immutable public snapshot. Never copy draft rows into public responses or use `status=reviewed` as public eligibility.
+
+Legacy static Markdown is bundled only when explicitly `status: published`, with nonempty `approved_by` and valid `published_at`. Unpublished files are excluded before bundling and metadata generation. Private drafts should still be stored outside the repository; Git hosting visibility is separate from website visibility.
+
+## Tests
+
+`npm ci && npm test` exercises unauthorized requests, direct URLs, query overrides, session/email authorization, review validation, private saves, conflicts, no publication/deletion route, and persistence across database reopen. Frontend tests cover private labels, map keyboard navigation, failed-save retention and build-time draft exclusion. Live Clerk sign-in must also be verified with an allowlisted account and a denied account before handoff.
+
+References: [Clerk token verification](https://clerk.com/docs/reference/backend/verify-token), [Clerk session verification](https://clerk.com/docs/reference/backend/sessions/get-session), [Clerk React provider](https://clerk.com/docs/react/reference/components/clerk-provider).
+
+## Deployment checkpoint — 2026-12-05
+
+The dedicated Railway service is running at `https://rootworks-review-production.up.railway.app` with a persistent `/data` volume. The private starter packet imported 25 plants, six lineage notes and five regions. A subsequent restart imported zero duplicates. Unauthenticated editor requests return 401; all three public collections remain empty.
+
+Clerk production account and server credentials are configured. Production DNS verification is still pending at Namify; Shy's real sign-in and save flow has **not** been verified. The allowlist is `shy@ubuntu-village.org`, requiring a verified email and active session. No invitation has been sent. Configure volume backups before active editorial use. Do not advertise the editor as ready until DNS, sign-in, persistence and backup checks are complete.
+
+The website changes remain on `codex/private-editor-map` pending that verification. Vercel has the production public API URL configured for the next deployment. No starter content is published, and this service intentionally offers no publication endpoint.

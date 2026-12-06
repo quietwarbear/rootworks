@@ -1,0 +1,16 @@
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { beforeEach,afterEach,describe,it,expect,vi } from 'vitest';
+import RegionMap from '../../components/RegionMap.jsx';
+import { ReviewForm } from '../../pages/Editor.jsx';
+import { metadataFor } from '../metadata.js';
+import { publicFiles } from '../../../scripts/public-content.mjs';
+import { mkdtempSync,mkdirSync,writeFileSync,rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+let host,root;
+beforeEach(()=>{globalThis.IS_REACT_ACT_ENVIRONMENT=true;host=document.createElement('div');document.body.append(host);root=createRoot(host);});
+afterEach(()=>{act(()=>root.unmount());host.remove();});
+it('map keyboard and list selection show matching draft associations',()=>{const regions=[{slug:'one',title:'First region',latitude:34,longitude:-85,body:'First description'},{slug:'two',title:'Second region',latitude:32,longitude:-80,body:'Second description'}];const open=vi.fn();act(()=>root.render(<RegionMap privateView regions={regions} plants={[{slug:'plant',title:'Private plant',regions:['two'],status:'draft'}]} onOpen={open}/>));expect(host.textContent).not.toContain('Private plant');act(()=>host.querySelector('[aria-label="Explore Second region"]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})));expect(host.textContent).toContain('Private plant');expect(host.textContent).toContain('Private preview');act(()=>[...host.querySelectorAll('button')].find(x=>x.textContent.includes('Private plant')).click());expect(open).toHaveBeenCalledWith('plants',expect.objectContaining({slug:'plant'}));});
+it('failed save preserves editor text and reviewed is explicitly private',async()=>{const save=vi.fn().mockRejectedValue(new Error('Another edit was saved'));await act(async()=>root.render(<ReviewForm kind="lineage" initial={{slug:'note',title:'Review title',body:'Keep this text'}} checks={[]} records={{regions:[],lineage:[]}} save={save} onClose={()=>{}}/>));await act(async()=>host.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));expect(host.querySelector('[role="alert"]').textContent).toContain('Another edit');expect([...host.querySelectorAll('textarea')].some(x=>x.value==='Keep this text')).toBe(true);expect(host.textContent).toContain('Reviewed — still private');expect(metadataFor('/editor').noindex).toBe(true);expect(metadataFor('/editor/note').noindex).toBe(true);});
+it('public build excludes unapproved records before bundling and removes private frontmatter',()=>{const dir=mkdtempSync(join(tmpdir(),'rw-content-'));try{mkdirSync(join(dir,'content/plants'),{recursive:true});writeFileSync(join(dir,'content/plants/draft.md'),'---\nname: Secret sentinel\nstatus: reviewed\n---\nPrivate body');writeFileSync(join(dir,'content/plants/public.md'),'---\nname: Public plant\nstatus: published\napproved_by: Reviewer\npublished_at: "2026-12-05"\nreviewNotes: Confidential sentinel\n---\nPublic body');const result=JSON.stringify(publicFiles(dir,'plants'));expect(result).toContain('Public body');expect(result).not.toContain('Secret sentinel');expect(result).not.toContain('Confidential sentinel');expect(result).not.toContain('Private body');}finally{rmSync(dir,{recursive:true});}});
