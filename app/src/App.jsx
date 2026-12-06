@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import MapPage from './pages/Map.jsx';
 const Editor = lazy(() => import('./pages/Editor.jsx'));
 import AccountStatus from './components/AccountStatus.jsx';
@@ -20,11 +20,21 @@ export const DISCLAIMER =
   'This is cultural and historical information, not medical advice. For any health concern, see a doctor.';
 
 export default function App() {
+  const [movement,setMovement] = useState(() => {
+    try { return localStorage.getItem('rootworks-botanical-movement') !== 'off'; }
+    catch { return true; }
+  });
+  const toggleMovement = () => {
+    const next = !movement;
+    setMovement(next);
+    try { localStorage.setItem('rootworks-botanical-movement', next ? 'on' : 'off'); }
+    catch { /* The setting still works for this visit. */ }
+  };
   const { pathname } = useLocation();
   const privateEditor = /^\/editor(?:\/|$)/.test(pathname);
   return (
     <>
-    {!privateEditor && <div className="botanical-background" aria-hidden="true" />}
+    {!privateEditor && <div className="botanical-background" data-movement={movement ? 'on' : 'off'} aria-hidden="true" />}
     <div className="shell">
       <PageMetadata />
       <a className="skip" href="#main">Skip to content</a>
@@ -41,7 +51,10 @@ export default function App() {
           <NavLink to="/book">Family book</NavLink>
           <NavLink to="/about">About</NavLink>
         </nav>
-        <ThemeSelect />
+        <div className="appearance-controls">
+          <ThemeSelect />
+          {!privateEditor && <button type="button" className="movement-toggle" aria-pressed={movement} onClick={toggleMovement} title="Turn leaf movement on or off. Your device’s reduced-motion setting is always respected.">Botanical movement: {movement ? 'On' : 'Off'}</button>}
+        </div>
       </header>
       <AccountStatus />
       <main id="main">

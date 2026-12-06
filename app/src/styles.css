@@ -227,3 +227,8 @@ button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 2p
 }
 @media (prefers-reduced-motion: reduce) { .botanical-background::before, .botanical-background::after { animation: none; } }
 @media print { .botanical-background { display: none; } }
+
+.appearance-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+.movement-toggle { font:.8rem system-ui,sans-serif; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:8px; cursor:pointer; }
+.botanical-background[data-movement="off"]::before,
+.botanical-background[data-movement="off"]::after { animation-play-state:paused; }
