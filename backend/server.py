@@ -536,7 +536,7 @@ async def voice_audio(token: str):
         data, _ = await run_in_threadpool(get_object, doc["storage_path"])
     except Exception as exc:
         raise _storage_error(exc)
-    return Response(content=data, media_type=doc["content_type"], headers={"Cache-Control": "private, max-age=3600"})
+    return Response(content=data, media_type=doc["content_type"], headers={"Cache-Control": "no-store"})
 
 
 @api_router.delete("/voice/{token}")

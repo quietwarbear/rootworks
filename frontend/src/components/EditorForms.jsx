@@ -81,7 +81,9 @@ export const PlantForm = ({ initial, notes, onSave, onCancel }) => {
     sources: (initial.sources || []).join("\n"), tox: s.toxicity || "", inter: s.interactions || "", preg: s.pregnancy || "", status: initial.status || "draft",
   });
   const [checks, setChecks] = useState(initial.review_checks || []);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  // Any change to the content means it needs reviewing again.
+  const touch = (patch) => { setF((cur) => ({ ...cur, ...patch, status: "draft" })); setChecks([]); };
+  const set = (k) => (e) => touch({ [k]: e.target.value });
   const slug = f.slug || slugify(f.name);
   const missing = [
     !f.name.trim() && "name", !f.regions.length && "region", !f.use.trim() && "traditional use",
@@ -105,9 +107,9 @@ export const PlantForm = ({ initial, notes, onSave, onCancel }) => {
         <F label="Botanical name"><input data-testid="editor-plant-botanical" value={f.botanical} onChange={set("botanical")} className={inputCls} /></F>
         <F label="Part used"><input data-testid="editor-plant-part" value={f.part} onChange={set("part")} placeholder="Root, Bark, Leaf…" className={inputCls} /></F>
       </div>
-      <F label="Region" required><Checks testid="editor-plant-regions" options={Object.entries(REGION_NAMES)} value={f.regions} onChange={(regions) => setF({ ...f, regions })} /></F>
+      <F label="Region" required><Checks testid="editor-plant-regions" options={Object.entries(REGION_NAMES)} value={f.regions} onChange={(regions) => touch({ regions })} /></F>
       <F label="How it was traditionally used (as history)" required><textarea data-testid="editor-plant-use" rows={5} value={f.use} onChange={set("use")} placeholder="Who used it, where and when. Past tense. No health claims." className={inputCls} /></F>
-      <F label="Lineage notes it belongs to"><Checks testid="editor-plant-lineage" options={notes.map((n) => [n.slug, n.title])} value={f.lineage} onChange={(lineage) => setF({ ...f, lineage })} /></F>
+      <F label="Lineage notes it belongs to"><Checks testid="editor-plant-lineage" options={notes.map((n) => [n.slug, n.title])} value={f.lineage} onChange={(lineage) => touch({ lineage })} /></F>
       <F label="Sources, one per line" required><textarea data-testid="editor-plant-sources" rows={3} value={f.sources} onChange={set("sources")} className={inputCls} /></F>
       <div className="bg-rw-warnbg/60 border border-amber-600/30 p-5 space-y-4">
         <p className="rw-tag text-rw-warntext">Safety note (required)</p>
@@ -144,14 +146,16 @@ const elderOk = (e) => e.name.trim() && e.consent_date && e.consent_kept_at.trim
 
 export const LineageForm = ({ initial, onSave, onCancel }) => {
   const REGION_NAMES = useRegionNames();
-  const [elders, setElders] = useState(initial.elders || []);
+  const [elders, setEldersRaw] = useState(initial.elders || []);
+  const setElders = (v) => { setEldersRaw(v); setChecks([]); setF((cur) => ({ ...cur, status: "draft" })); };
   const [f, setF] = useState({
     title: initial.title || "", slug: initial.slug || "", region: initial.region || "", summary: initial.summary || "", body: initial.body || "",
     credits: (initial.credits || []).join("\n"), sources: (initial.sources || []).join("\n"), status: initial.status || "draft",
   });
   const [checks, setChecks] = useState(initial.review_checks || []);
   const [namesOk, setNamesOk] = useState(false);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const touch = (patch) => { setF((cur) => ({ ...cur, ...patch, status: "draft" })); setChecks([]); };
+  const set = (k) => (e) => touch({ [k]: e.target.value });
   const slug = f.slug || slugify(f.title);
   const flagged = flagPersonCredits(lines(f.credits), elders);
   const missing = [!f.title.trim() && "title", !f.region && "region", !f.summary.trim() && "summary", !f.body.trim() && "text", !lines(f.sources).length && "a source", elders.some((e) => !elderOk(e)) && "each elder's written agreement details", flagged.length > 0 && !namesOk && "a check of the names flagged in credits"].filter(Boolean);
@@ -173,7 +177,7 @@ export const LineageForm = ({ initial, onSave, onCancel }) => {
       </div>
       <F label="Summary" required><input data-testid="editor-lineage-summary" value={f.summary} onChange={set("summary")} className={inputCls} /></F>
       <F label="Text (blank line between paragraphs)" required><textarea data-testid="editor-lineage-body" rows={10} value={f.body} onChange={set("body")} className={`${inputCls} font-serif`} /></F>
-      <F label="Credited regions, communities and published sources, one per line"><textarea data-testid="editor-lineage-credits" rows={3} value={f.credits} onChange={(e) => { setF({ ...f, credits: e.target.value }); setNamesOk(false); }} placeholder="Communities, archives and published elders. Living elders go below." className={inputCls} /></F>
+      <F label="Credited regions, communities and published sources, one per line"><textarea data-testid="editor-lineage-credits" rows={3} value={f.credits} onChange={(e) => { touch({ credits: e.target.value }); setNamesOk(false); }} placeholder="Communities, archives and published elders. Living elders go below." className={inputCls} /></F>
       {flagged.length > 0 && (
         <div data-testid="editor-elder-name-guard" className="border border-rw-clay/40 bg-rw-claytint p-4 text-sm">
           <p className="flex items-center gap-2 font-semibold text-rw-clay"><UserRoundSearch className="w-4 h-4" /> These credits look like a person's name with no consent record:</p>
