@@ -7,7 +7,8 @@ import { blank, clean } from '../lib/review-record.js';
 import { recoveryKey, recoveryId, createRecovery } from '../lib/editor-recovery.js';
 import { usePrivateAutosave } from '../lib/use-private-autosave.js';
 import { download } from '../lib/journal.js';
-const kinds={plants:'Plants',lineage:'Lineage notes',regions:'Regions'};
+const tabSourceLabel=kind=>kind==='media'?'Work, edition, scene and reference sources':'Historical and regional sources';
+const kinds={plants:'Plants',lineage:'Lineage notes',regions:'Regions',history:'History',media:'Movies & literature'};
 export function ReviewForm({kind,initial,checks,records,save,loadLatest,onClose,owner='',encryptionKey=null,call,onRestore}){
   const [historyOpen,setHistoryOpen]=useState(false),[restoring,setRestoring]=useState(false);
   const restore=async version=>{setRestoring(true);try{await onRestore(kind,base.slug,version,base.revision);}finally{setRestoring(false);}};
@@ -35,10 +36,11 @@ export function ReviewForm({kind,initial,checks,records,save,loadLatest,onClose,
     <label>Entry identifier<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} disabled={Boolean(base.revision)||busy} value={data.slug} onChange={e=>update('slug',e.target.value)}/></label>
     {field('title','Title')}{field('summary','Short summary',true)}{field('body',kind==='plants'?'Historical account':'Text',true)}
     {kind==='plants'&&<>{field('botanicalName','Botanical name')}{lines('otherNames','Other names')}{['toxicity','interactions','pregnancy'].map(key=><label key={key}>Safety: {key}<textarea rows={3} value={data.safety[key]||''} onChange={e=>update('safety',{...data.safety,[key]:e.target.value})}/></label>)}{lines('safetySources','Safety sources')}</>}
-    {lines('sources','Historical and regional sources')}{lines('credits','Credits approved for public attribution')}
+    {lines('sources',tabSourceLabel(kind))}{lines('credits','Credits approved for public attribution')}
     <p className="fine">Keep private consent documents outside public attribution. Describe permission questions in review notes; do not paste private addresses or document links into the entry text.</p>
     {kind!=='regions'&&choose('regions','Linked regions',records.regions)}{kind==='plants'&&choose('lineage','Linked lineage notes',records.lineage)}
     {kind==='regions'&&<><label>Reference latitude<input type="number" step="any" min="-90" max="90" value={data.latitude} onChange={e=>update('latitude',Number(e.target.value))}/></label><label>Reference longitude<input type="number" step="any" min="-180" max="180" value={data.longitude} onChange={e=>update('longitude',Number(e.target.value))}/></label><p className="fine">Approximate regional points only; do not enter private homes or sensitive gathering locations.</p></>}
+    {(kind==='history'||kind==='media')&&<p className="fine">Shy’s approval is required before a separate publication step. Record source limitations, sensitive content, and open questions in private review notes. A film or fictional account is not historical evidence of a practice.</p>}
     {field('reviewNotes','Private review notes',true)}
     <fieldset><legend>Review checklist</legend>{checks.map(check=><label className="check-row" key={check}><input type="checkbox" checked={data.checks.includes(check)} onChange={e=>update('checks',e.target.checked?[...data.checks,check]:data.checks.filter(x=>x!==check))}/>{check}</label>)}</fieldset>
     <label>Review status<select value={data.status} onChange={e=>update('status',e.target.value)}><option value="draft">Draft — private</option><option value="in_review">In review — private</option><option value="reviewed">Reviewed — still private</option></select></label>
@@ -50,7 +52,7 @@ export function ReviewForm({kind,initial,checks,records,save,loadLatest,onClose,
 export function ReviewWorkspace({call}){
   const [encryptionKey,setEncryptionKey]=useState(null);
   const [records,setRecords]=useState(null),[me,setMe]=useState(null),[error,setError]=useState(''),[tab,setTab]=useState('plants'),[editing,setEditing]=useState(null),[query,setQuery]=useState('');
-  const load=useCallback(async()=>{setError('');try{const [me,plants,lineage,regions,key]=await Promise.all(['/editor/me','/editor/plants','/editor/lineage','/editor/regions','/editor/recovery-key'].map(path=>call(path)));setEncryptionKey(await recoveryKey(key.key));setMe(me);setRecords({plants,lineage,regions});}catch(e){setRecords(null);setError(e.message);}},[call]);
+  const load=useCallback(async()=>{setError('');try{const [me,plants,lineage,regions,history,media,key]=await Promise.all(['/editor/me','/editor/plants','/editor/lineage','/editor/regions','/editor/history','/editor/media','/editor/recovery-key'].map(path=>call(path)));setEncryptionKey(await recoveryKey(key.key));setMe(me);setRecords({plants,lineage,regions,history,media});}catch(e){setRecords(null);setError(e.message);}},[call]);
   useEffect(()=>{load();const timer=setInterval(()=>call('/editor/me').then(setMe).catch(()=>{}),60000);return()=>clearInterval(timer);},[load,call]);
   const save=async(kind,data,revision)=>{const saved=await call(`/editor/${kind}/${data.slug}`,{method:'PUT',body:{revision,data}});setRecords(old=>({...old,[kind]:[...old[kind].filter(x=>x.slug!==saved.slug),saved]}));return saved;};
   const open=(kind,item)=>{setTab(kind);setEditing(item);};
@@ -74,7 +76,7 @@ function SignedReview(){
 export default function Editor(){
   const [config,setConfig]=useState(null),[error,setError]=useState('');
   useEffect(()=>{const controller=new AbortController();reviewRequest('/auth/config',{signal:controller.signal}).then(setConfig).catch(e=>{if(e.name!=='AbortError')setError(e.message);});return()=>controller.abort();},[]);
-  return <section><h1>Private library review</h1><p className="lede">Review plant entries, lineage notes, sources, safety notes, and the regional map before publication.</p>
+  return <section><h1>Private library review</h1><p className="lede">Review plants, lineage notes, history, movies and literature, and the regional map privately before publication.</p>
     {error?<p role="alert">{error}</p>:!config?<p>Checking review availability…</p>:!config.enabled?<p>Private sign-in is not configured yet. Drafts remain inaccessible to public visitors.</p>:<SignedReview/>}
   </section>;
 }

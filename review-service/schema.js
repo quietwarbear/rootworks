@@ -1,5 +1,7 @@
 import { z } from 'zod';
 export const CHECKS = {
+  history: ['Historical claims checked against sources', 'Dates and regional context checked', 'Evidence and interpretation distinguished', 'Attribution and permission checked'],
+  media: ['Creator, title and date checked', 'Work read or viewed and passages located', 'Fiction distinguished from historical evidence', 'Content notes and permissions checked'],
   plants: ['Names checked', 'History checked against sources', 'Regional and lineage links checked', 'Safety checked against current references', 'Attribution and permission checked'],
   lineage: ['Text checked against sources', 'Regional links checked', 'Attribution and permission checked'],
   regions: ['Description checked against sources', 'Map position and scope checked', 'Attribution and permission checked'],

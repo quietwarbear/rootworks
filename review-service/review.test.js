@@ -35,8 +35,25 @@ test('private history compares saved versions and restores as a new draft with o
  assert.equal((await restore(1,1)).status,409);assert.equal((await restore(2,999)).status,404);const response=await restore(2,1);assert.equal(response.status,200);const saved=await response.json();assert.equal(saved.revision,3);assert.equal(saved.body,first.body);assert.equal(saved.status,'draft');assert.deepEqual(saved.checks,[]);assert.equal(saved.updatedBy,'reviewer@example.test');assert.equal(store.version('plants','private-test',2).body,'Newer text');assert.equal(store.version('plants','private-test',1).status,'reviewed');assert.deepEqual(store.publicList('plants'),[]);
  assert.equal((await request('/editor/plants/private-test/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:3,version:1})})).status,401);
  assert.equal((await request('/editor/lineage/private-test/history/1',{headers})).status,404);
- for(const kind of ['lineage','regions']){const data=validated(kind,{slug:'note',title:'Private note',body:'Original'});store.save(kind,data,0,'seed');store.save(kind,{...data,body:'Changed'},1,'seed');const r=await request(`/editor/${kind}/note/restore`,{method:'POST',headers,body:JSON.stringify({revision:2,version:1})});assert.equal(r.status,200);assert.equal((await r.json()).body,'Original');assert.deepEqual(store.publicList(kind),[]);}
+ for(const kind of ['lineage','regions','history','media']){const data=validated(kind,{slug:'note',title:'Private note',body:'Original'});store.save(kind,data,0,'seed');store.save(kind,{...data,body:'Changed'},1,'seed');const r=await request(`/editor/${kind}/note/restore`,{method:'POST',headers,body:JSON.stringify({revision:2,version:1})});assert.equal(r.status,200);assert.equal((await r.json()).body,'Original');assert.deepEqual(store.publicList(kind),[]);}
 });
 test('history pagination does not omit or duplicate older revisions',async t=>{
  const {store,request}=await setup(t);for(let i=0;i<53;i++)store.save('plants',{...record(),body:String(i)},i,'reviewer');const headers={Authorization:'Bearer allowed'};const first=await(await request('/editor/plants/private-test/history',{headers})).json();assert.equal(first.versions.length,50);const second=await(await request(`/editor/plants/private-test/history?before=${first.nextBefore}`,{headers})).json();assert.deepEqual(second.versions.map(x=>x.revision),[3,2,1]);assert.equal(second.nextBefore,null);
+});
+
+
+test('history and media drafts require private access and complete review checks without publishing',async t=>{
+ const {request}=await setup(t),headers={Authorization:'Bearer allowed','Content-Type':'application/json'};
+ for(const kind of ['history','media']){
+  const data=validated(kind,{slug:'private-essay',title:'Private essay sentinel',body:'Sourced draft',sources:['Reference']});
+  const put=(revision,data)=>request(`/editor/${kind}/private-essay`,{method:'PUT',headers,body:JSON.stringify({revision,data})});
+  assert.equal((await put(0,data)).status,200);
+  assert.equal((await request(`/editor/${kind}`)).status,401);
+  assert.equal((await request(`/editor/${kind}/private-essay/history`)).status,401);
+  assert.equal((await put(1,{...data,status:'reviewed'})).status,422);
+  assert.equal((await put(1,{...data,status:'reviewed',checks:CHECKS[kind]})).status,200);
+  assert.deepEqual(await(await request(`/public/${kind}`)).json(),[]);
+  assert.equal((await request(`/public/${kind}/private-essay`)).status,404);
+  assert.equal((await put(2,{...data,status:'published'})).status,422);
+ }
 });

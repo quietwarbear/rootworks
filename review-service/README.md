@@ -58,3 +58,9 @@ Pending changes are encrypted with AES-GCM in browser storage. Each authorized r
 Authenticated reviewers can list saved revisions in pages of 50 and inspect a version alongside its predecessor. History covers plant entries, lineage notes and regions, including notes, citations, associations and map coordinates. It uses the existing immutable history table; earlier autosaves are available too.
 
 Restoring posts a historical version number and the expected current revision. The service reads the saved content itself, resets status to draft and clears review checks, then appends a new revision using the normal optimistic save transaction. Stale restores return 409. Original revisions and public snapshots are never changed. The editor requires pending edits to finish saving before restore and locks its fields while history is open. History endpoints inherit reviewer authentication and private/no-store headers.
+
+### History and cultural representation
+
+The private editor supports `history` and `media` entries with separate review checklists. Both use the same authenticated saves, recovery, version history, restore and backup mechanisms as the existing records. Restores reset review status. Public `/history` contains only a preparation notice and planned subsection labels; it imports no private packet or draft data. No publication route is provided.
+
+Initial content packets stay outside the repository and frontend build. For a one-time service bootstrap, a private deployment context may include a packet and invoke `node import.js /srv/history-seed.json` before starting the service. This inserts absent slugs only. After verifying the import, redeploy the ordinary Dockerfile so subsequent starts do not depend on the packet. Do not bundle the packet in the public app or commit it to Git.

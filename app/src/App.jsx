@@ -7,6 +7,7 @@ import Book from './pages/Book.jsx';
 import Privacy from './pages/Privacy.jsx';
 import { Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
 import PageMetadata from './components/PageMetadata.jsx';
+import History from './pages/History.jsx';
 import Home from './pages/Home.jsx';
 import Library from './pages/Library.jsx';
 import Plant from './pages/Plant.jsx';
@@ -46,6 +47,7 @@ export default function App() {
         <nav aria-label="Main">
           <NavLink to="/library">Library</NavLink>
           <NavLink to="/lineage">Lineage</NavLink>
+          <NavLink to="/history">History</NavLink>
           <NavLink to="/map">Map</NavLink>
           <NavLink to="/journal">Journal</NavLink>
           <NavLink to="/book">Family book</NavLink>
@@ -63,6 +65,7 @@ export default function App() {
           <Route path="/library" element={<Library />} />
           <Route path="/library/:slug" element={<Plant />} />
           <Route path="/lineage" element={<Lineage />} />
+          <Route path="/history" element={<History />} />
           <Route path="/journal" element={<Journal />} />
           <Route path="/about" element={<About />} />
           <Route path="/book" element={<Book />} />

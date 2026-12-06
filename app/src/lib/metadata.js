@@ -4,6 +4,7 @@ export const pageMetadata = {
   '/editor': { title: 'Private library review | Rootworks', description: 'Sign in to review Rootworks draft content privately.', noindex: true },
   '/map': { title: 'Places and lineage | Rootworks', description: 'Explore published regional notes and their connections to the plant library.' },
   '/library': { title: 'Plant & root library | Rootworks', description: 'Explore plant names, documented traditional uses as history, cultural lineage, sources, and safety notes.' },
+  '/history': { title: 'History of rootwork | Rootworks', description: 'Historical context and a movies and literature section are being prepared for review. Draft essays remain private.' },
   '/lineage': { title: 'Lineage notes | Rootworks', description: 'Learn about the families, communities, and places that carried Black American plant knowledge.' },
   '/journal': { title: 'Family keeping journal | Rootworks', description: 'Record family memories in a journal stored in your browser, with draft recovery, export, and entry restoration.', noindex: true },
   '/book': { title: 'Your family book | Rootworks', description: 'Print a keepsake from your saved family journal entries on this device.', noindex: true },
