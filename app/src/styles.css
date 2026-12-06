@@ -14,7 +14,7 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #171a14;
     --surface: #1f231b;
     --ink: #ece6d8;
@@ -115,4 +115,41 @@ button.link:disabled { opacity: 0.45; cursor: not-allowed; }
   .cards { grid-template-columns: minmax(0, 1fr); }
   nav { gap: 4px 14px; }
   .toolbar .button { width: 100%; }
+}
+
+:root[data-theme="dark"] {
+    --bg: #171a14;
+    --surface: #1f231b;
+    --ink: #ece6d8;
+    --muted: #b3aa98;
+    --line: #353b2e;
+    --accent: #d9b56c;
+    --accent-ink: #171a14;
+    --gold: #d9b56c;
+    --leaf: #9cb380;
+    --warn-bg: #3a2f17;
+    --danger: #f08b7d;
+    color-scheme: dark;
+  }
+
+.theme-select { display: flex; align-items: center; gap: 8px; font: .8rem system-ui, sans-serif; color: var(--muted); }
+.theme-select select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.book-page { margin: 28px 0; padding: clamp(20px, 5vw, 48px); background: #fffdf7; color: #23201a; border: 1px solid var(--line); }
+.book-page .eyebrow { color: #655022; }
+.book-page a { color: #2f3b2a; }
+.book-page h2 { font-size: 2rem; overflow-wrap: anywhere; }
+.book-page h3 { font-size: 1rem; margin-bottom: 4px; }
+.book-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.book-cover { padding-top: 64px; padding-bottom: 64px; }
+@media print {
+  @page { margin: .7in; }
+  body:has(.family-book) { background: white; color: black; }
+  body:has(.family-book) .site-header, body:has(.family-book) .site-footer, body:has(.family-book) .skip, .family-book .no-print { display: none !important; }
+  body:has(.family-book) .shell { max-width: none; padding: 0; }
+  body:has(.family-book) main { padding: 0; }
+  .book-page { margin: 0; padding: 0; border: 0; background: white; color: black; break-after: page; }
+  .book-page:last-child { break-after: auto; }
+  .book-page h2, .book-page h3 { break-after: avoid; }
+  .book-page p { orphans: 3; widows: 3; }
+  .book-page a { color: black; text-decoration: none; }
 }

@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/book",
+      "destination": "/book/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy/index.html"
+    },
+    {
       "source": "/library/:slug",
       "destination": "/library/:slug/index.html"
     },

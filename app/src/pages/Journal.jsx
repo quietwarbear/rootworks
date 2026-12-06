@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import {
   FIELDS,
@@ -102,6 +103,8 @@ export default function Journal() {
         </p>
       )}
 
+      <p><Link to="/book">Make a family book</Link> · <Link to="/privacy">How your journal is stored</Link></p>
+
       <div className="toolbar">
         <button className="button" onClick={() => { updateDraft(emptyEntry()); setMessage(''); }} disabled={!!draft}>
           New entry
@@ -144,14 +147,14 @@ export default function Journal() {
               {f.multiline ? (
                 <textarea
                   rows={4}
-                  value={draft[f.key]}
+                  value={draft[f.key] || ''}
                   placeholder={f.placeholder}
                   onChange={(e) => updateDraft({ ...draft, [f.key]: e.target.value })}
                 />
               ) : (
                 <input
                   type={f.type || 'text'}
-                  value={draft[f.key]}
+                  value={draft[f.key] || ''}
                   placeholder={f.placeholder}
                   onChange={(e) => updateDraft({ ...draft, [f.key]: e.target.value })}
                 />

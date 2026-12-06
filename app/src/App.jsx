@@ -1,3 +1,6 @@
+import ThemeSelect from './components/ThemeSelect.jsx';
+import Book from './pages/Book.jsx';
+import Privacy from './pages/Privacy.jsx';
 import { Routes, Route, NavLink, Link } from 'react-router-dom';
 import PageMetadata from './components/PageMetadata.jsx';
 import Home from './pages/Home.jsx';
@@ -26,8 +29,10 @@ export default function App() {
           <NavLink to="/library">Library</NavLink>
           <NavLink to="/lineage">Lineage</NavLink>
           <NavLink to="/journal">Journal</NavLink>
+          <NavLink to="/book">Family book</NavLink>
           <NavLink to="/about">About</NavLink>
         </nav>
+        <ThemeSelect />
       </header>
       <main id="main">
         <Routes>
@@ -37,13 +42,15 @@ export default function App() {
           <Route path="/lineage" element={<Lineage />} />
           <Route path="/journal" element={<Journal />} />
           <Route path="/about" element={<About />} />
+          <Route path="/book" element={<Book />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <footer className="site-footer">
         <p className="disclaimer">{DISCLAIMER}</p>
-        <p><Link to="/contact">Contact &amp; corrections</Link></p>
+        <p><Link to="/contact">Contact &amp; corrections</Link> · <Link to="/privacy">Journal privacy</Link></p>
         <p className="fine">Rootworks · a cultural heritage project · Ubuntu Markets LLC</p>
       </footer>
     </div>
