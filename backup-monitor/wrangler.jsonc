@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rootworks-backup-monitor",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-05",
+  "account_id": "893f6db779e0920d686b3b68f16dcff6",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": {"crons": ["*/5 * * * *"]},
+  "kv_namespaces": [{"binding":"MONITOR_STATE","id":"ce26dab7386945dabac3aa0c19ea6860"}],
+  "vars": {
+    "STATUS_URL":"https://rootworks-review-production.up.railway.app/api/monitor/backup",
+    "ALERT_TO":"hodari@ubuntu-village.org",
+    "ALERT_FROM":"Rootworks backup alerts <alerts@auth.ubuntu-markets.org>"
+  },
+  "observability": {"enabled":true,"traces":{"enabled":true}}
+}

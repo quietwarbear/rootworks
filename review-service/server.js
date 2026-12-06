@@ -12,4 +12,4 @@ const store=createStore(path);
 if(process.env.REVIEW_SEED_PATH) console.log(`Imported ${importPacket(store,JSON.parse(readFileSync(process.env.REVIEW_SEED_PATH,'utf8')))} new private drafts.`);
 const backups=createBackups({store,storage:backupStorage(process.env)});
 backups.start();
-createApp({store,backupStatus:backups.status,auth:makeAuth(process.env),publishableKey:process.env.CLERK_PUBLISHABLE_KEY}).listen(process.env.PORT||3001,'0.0.0.0');
+createApp({store,backupStatus:backups.status,monitorToken:process.env.MONITOR_TOKEN,auth:makeAuth(process.env),publishableKey:process.env.CLERK_PUBLISHABLE_KEY}).listen(process.env.PORT||3001,'0.0.0.0');

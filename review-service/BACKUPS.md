@@ -18,7 +18,7 @@ node restore-backup.js 'rootworks/v1/<snapshot>.rwbackup' /secure/path/new-revie
 
 The command refuses to overwrite an existing file, decrypts and authenticates the archive, runs SQLite's integrity check and reports record/revision counts. It never replaces the live database. Before a production recovery, pause edits, preserve the current database, restore to a separate path, compare the expected entries/history, then deliberately switch the database and restart the service. Do not seed over the restored database.
 
-`GET /api/editor/me` includes private backup health (`state`, `lastSuccessAt`, `pending`). No bucket names, object keys or credentials are returned. Runtime logs show successful verification timestamps or retry warnings. There is no external alert channel configured.
+`GET /api/editor/me` includes private backup health (`state`, `lastSuccessAt`, `pending`). No bucket names, object keys or credentials are returned. Runtime logs show successful verification timestamps or retry warnings. An independent Cloudflare monitor now emails hodari@ubuntu-village.org on sustained failures or missing checks, and sends recovery notices. See [monitor operation](../backup-monitor/README.md).
 
 These copies survive loss of the application's mounted volume. They remain in the same Railway project/account, so they do not protect against deletion or loss of the entire account. The editor's full private export remains available for an additional copy outside Railway.
 

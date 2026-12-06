@@ -1,0 +1,1 @@
+{"name":"rootworks-backup-monitor","private":true,"type":"module","scripts":{"test":"node --test *.test.js","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"4.171.0"}}

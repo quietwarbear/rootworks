@@ -36,3 +36,9 @@ test('an unreadable remote copy is never reported successful or used to prune ba
  const backups=createBackups({store,storage,log:()=>{}});
  try{await backups.run();assert.equal(backups.status().state,'retrying');assert.equal(backups.status().lastSuccessAt,null);assert.equal(deleted,false);}finally{store.close();}
 });
+test('idle backup checks refresh the scheduler heartbeat without another upload',async()=>{
+ const store=createStore(':memory:');let time=new Date('2026-12-06T00:00:00Z'),uploads=0,payload;
+ const storage={key:randomBytes(32),put:async(k,v)=>{uploads++;payload=v;},get:async()=>payload,list:async()=>[],remove:async()=>{}};
+ const backups=createBackups({store,storage,now:()=>time,log:()=>{}});
+ try{await backups.run();const success=backups.status().lastSuccessAt;time=new Date('2026-12-06T00:01:00Z');await backups.run();assert.equal(uploads,1);assert.equal(backups.status().lastCheckAt,time.toISOString());assert.equal(backups.status().lastSuccessAt,success);}finally{store.close();}
+});

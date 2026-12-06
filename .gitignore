@@ -10,3 +10,6 @@ __pycache__/
 *.sqlite-shm
 *.sqlite-wal
 private-review-data/
+
+.wrangler/
+.dev.vars*

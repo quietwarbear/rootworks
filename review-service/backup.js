@@ -29,10 +29,10 @@ export function expiredKeys(items,now=new Date()){
  return rows.filter(x=>!keep.has(x.Key)).map(x=>x.Key);
 }
 export function createBackups({store,storage,now=()=>new Date(),log=console.log}){
- let running=false,lastRevision=-1,lastDay='',lastSuccessAt=null,lastError=false;
- const status=()=>({enabled:Boolean(storage),state:!storage?'not_configured':lastError?'retrying':lastSuccessAt?'active':'starting',lastSuccessAt,pending:store.revision()!==lastRevision,intervalSeconds:60});
+ let running=false,lastRevision=-1,lastDay='',lastSuccessAt=null,lastError=false,lastCheckAt=null;
+ const status=()=>({enabled:Boolean(storage),state:!storage?'not_configured':lastError?'retrying':lastSuccessAt?'active':'starting',lastSuccessAt,lastCheckAt,pending:store.revision()!==lastRevision,intervalSeconds:60});
  async function run(){
-  if(!storage||running)return;const date=now(),revision=store.revision();
+  if(!storage||running)return;const date=now(),revision=store.revision();lastCheckAt=date.toISOString();
   if(revision===lastRevision&&date.toISOString().slice(0,10)===lastDay)return;
   running=true;let dir;
   try{

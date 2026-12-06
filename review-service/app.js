@@ -1,6 +1,7 @@
+import { timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import { CHECKS, validated } from './schema.js';
-export function createApp({store, auth, publishableKey='', backupStatus=()=>({enabled:false})}) {
+export function createApp({store, auth, publishableKey='', backupStatus=()=>({enabled:false}), monitorToken=''}) {
   const app = express();
   app.disable('x-powered-by');
   app.use((req,res,next)=>{
@@ -10,6 +11,11 @@ export function createApp({store, auth, publishableKey='', backupStatus=()=>({en
     if(origin) res.set({'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, PUT, OPTIONS'});
     if(req.method==='OPTIONS') return res.sendStatus(204);
     next();
+  });
+  app.get('/api/monitor/backup',(req,res)=>{
+    const supplied=Buffer.from(req.headers.authorization||''),expected=Buffer.from('Bearer '+monitorToken);
+    if(!monitorToken||supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return res.status(401).json({error:'Unauthorized'});
+    res.json(backupStatus());
   });
   app.get('/api/health',(_,res)=>res.json({ok:true}));
   app.get('/api/auth/config',(_,res)=>res.json({enabled:auth.configured,publishableKey:auth.configured?publishableKey:''}));
