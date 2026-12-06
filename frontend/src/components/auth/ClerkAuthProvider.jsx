@@ -27,7 +27,7 @@ export default function ClerkAuthProvider({ children }) {
     let cancelled = false;
     const load = async (attempt = 0) => {
       try {
-        const cfg = await (await fetch(`${BACKEND_URL}/api/clerk/config`)).json();
+        const cfg = await (await fetch(`${BACKEND_URL}/api/clerk/config`, { signal: AbortSignal.timeout(4000) })).json();
         if (cfg.enabled) return cancelled || setConfig(cfg);
       } catch {}
       if (cancelled) return;

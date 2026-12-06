@@ -44,7 +44,7 @@ export const VoiceRecorder = ({ onRecorded, onBusy = () => {} }) => {
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
         onRecorded({ id: crypto.randomUUID(), label: label.trim() || "Voice recording", blob, mime: blob.type, duration: (Date.now() - start.current) / 1000, created_at: new Date().toISOString() });
         setLabel("");
-        onBusy(false);
+        if (mr.current === rec) onBusy(false);
       };
       rec.start();
       mr.current = rec;

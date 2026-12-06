@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Compass, ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useFetch } from "@/lib/api";
@@ -52,7 +51,6 @@ const RegionPanel = ({ region, notes, plants }) => (
 const TOUR = ["lowcountry", "piedmont", "appalachia", "delta", "louisiana"];
 
 const TourCard = ({ step, region, notes, onStep, onEnd }) => {
-  const note = notes[0];
   return (
     <div data-testid="map-tour-card" className="bg-rw-moss text-rw-bg p-7 rw-rise" key={step}>
       <div className="flex items-center justify-between">
@@ -60,39 +58,46 @@ const TourCard = ({ step, region, notes, onStep, onEnd }) => {
         <button data-testid="map-tour-end" onClick={onEnd} aria-label="End tour" className="opacity-70 hover:opacity-100"><X className="w-4 h-4" /></button>
       </div>
       <h2 className="font-serif text-2xl sm:text-3xl font-bold mt-3">{region.name}</h2>
-      {note && <p className="font-serif italic mt-3 leading-relaxed opacity-90">{note.summary}</p>}
+      {notes.map((n) => (
+        <Link key={n.slug} to={`/lineage/${n.slug}`} data-testid={`map-tour-read-${n.slug}`} className="block mt-4 group">
+          <span className="font-serif font-bold underline underline-offset-4">{n.title}</span>
+          <span className="block font-serif italic text-sm mt-1 leading-relaxed opacity-90">{n.summary}</span>
+        </Link>
+      ))}
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button data-testid="map-tour-prev" disabled={step === 0} onClick={() => onStep(step - 1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-current text-sm font-semibold disabled:opacity-30"><ArrowLeft className="w-4 h-4" /> Back</button>
         {step < TOUR.length - 1
           ? <button data-testid="map-tour-next" onClick={() => onStep(step + 1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-rw-bg text-rw-ink text-sm font-semibold">Next stop <ArrowRight className="w-4 h-4" /></button>
           : <button data-testid="map-tour-finish" onClick={onEnd} className="px-4 py-2 rounded-full bg-rw-bg text-rw-ink text-sm font-semibold">Finish the tour</button>}
-        {note && <Link to={`/lineage/${note.slug}`} data-testid="map-tour-read" className="text-sm underline underline-offset-4 ml-auto">Read the lineage note</Link>}
       </div>
     </div>
   );
 };
 
 export default function MapPage() {
-  const [step, setStep] = useState(null);
   const [params, setParams] = useSearchParams();
   const active = params.get("region") || "lowcountry";
+  // The tour lives in the URL so reload and browser Back keep the stop in step with the region.
+  const touring = params.get("tour") === "1" && TOUR.includes(active);
+  const step = touring ? TOUR.indexOf(active) : null;
   const { data: regions } = useFetch("/regions");
   const { data: notes } = useFetch("/lineage");
   const { data: plants } = useFetch(`/plants?region=${active}`);
   const region = regions?.find((r) => r.id === active);
   const regionNotes = (notes || []).filter((n) => n.region === active);
-  const goStep = (i) => { setStep(i); setParams({ region: TOUR[i] }); };
+  const goStep = (i) => setParams({ region: TOUR[i], tour: "1" });
+  const endTour = () => setParams({ region: active });
   return (
     <>
       <PageHead tag="Lineage map" title="Practices by region">Choose a region to see its lineage notes and the plants recorded there. The map is drawn by culture, not by state lines.</PageHead>
       <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-[1.4fr_1fr] gap-10 items-start">
         <div className="relative bg-rw-mapbg border border-rw-line p-4 sm:p-8">
           {step === null && <button data-testid="map-tour-start" onClick={() => goStep(0)} className="absolute top-4 left-4 z-10 inline-flex items-center gap-2 bg-rw-clay text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-rw-claydark transition-colors"><Compass className="w-4 h-4" /> Take the guided tour</button>}
-          <RegionMap active={active} onPick={(id) => { setParams({ region: id }); if (step !== null) setStep(TOUR.indexOf(id)); }} regions={regions} />
+          <RegionMap active={active} onPick={(id) => setParams(touring ? { region: id, tour: "1" } : { region: id })} regions={regions} />
         </div>
         {region && (
           <div className="space-y-5">
-            {step !== null && <TourCard step={step} region={region} notes={regionNotes} onStep={goStep} onEnd={() => setStep(null)} />}
+            {step !== null && <TourCard step={step} region={region} notes={regionNotes} onStep={goStep} onEnd={endTour} />}
             <RegionPanel region={region} notes={regionNotes} plants={plants || []} />
           </div>
         )}

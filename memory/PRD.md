@@ -10,6 +10,7 @@ Core + phase 2; agent drafted entries from published sources (marked Draft); no 
 FastAPI + MongoDB (plants, lineage, users, meta), seed from backend/seed_data.py (each seed slug inserted once). Clerk (Emergent-managed) for editor sign-in, roles admin/member. React + Tailwind frontend; journal in IndexedDB (lib/journalDb.js), audio blobs inline, export/import JSON with base64 audio.
 
 ## Implemented (Dec 2026)
+- Iteration 2: dark mode (toggle, persisted; book stays paper), guided map tour (in URL), keyboard-accessible map, elder consent records on lineage notes (agreement date + private storage location, public API hides storage), QR voice codes in the family book → /listen page (plays from on-device journal only), public site works when sign-in is unavailable (4s timeout)
 - 25 plant entries, 6 lineage notes (Gullah Geechee, Delta/Black Belt, New Orleans Creole, Healers in the Quarters, Granny Midwives, Afro-Appalachia), all Draft
 - Library search by names only (never by use), region/part filters; plant detail with safety note, sources, lineage links
 - Lineage notes with credits, linked plants; stylised SVG region map
