@@ -209,6 +209,21 @@ button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 2p
 @keyframes botanical-sway { from { transform: translate3d(-8px, 0, 0) rotate(-3deg); } to { transform: translate3d(12px, -12px, 0) rotate(3deg); } }
 :root[data-theme="dark"] .botanical-background { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .botanical-background { display: none; } }
-@media (max-width: 960px) { .botanical-background { display: none; } }
+@media (max-width: 960px) {
+  /* Reveal only soft edge shadows; the center remains an opaque reading area. */
+  .botanical-background + .shell {
+    background: linear-gradient(to right, transparent, var(--bg) 56px, var(--bg) calc(100% - 56px), transparent);
+  }
+  .botanical-background::before, .botanical-background::after {
+    width: 190px; height: 560px; opacity: .055; filter: blur(2px);
+    transform-origin: center; animation-name: botanical-mobile-sway;
+  }
+  .botanical-background::before { left: -90px; top: 10vh; rotate: 12deg; }
+  .botanical-background::after { right: -100px; bottom: -80px; rotate: -168deg; }
+}
+@keyframes botanical-mobile-sway {
+  from { transform: translate3d(-3px, 0, 0) rotate(-2deg); }
+  to { transform: translate3d(5px, -6px, 0) rotate(2deg); }
+}
 @media (prefers-reduced-motion: reduce) { .botanical-background::before, .botanical-background::after { animation: none; } }
 @media print { .botanical-background { display: none; } }
