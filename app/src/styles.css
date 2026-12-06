@@ -195,27 +195,27 @@ button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 2p
 .review-history pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; padding:12px; border:1px solid var(--gold); }
 @media(max-width:640px) { .version-comparison { grid-template-columns:1fr; } }
 
-/* Light through leaves: decorative movement stays outside the reading surface. */
+/* Botanical edge movement leaves the reading surface quiet in both themes. */
 .shell { position: relative; z-index: 1; background: var(--bg); }
 .botanical-background { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .botanical-background::before, .botanical-background::after {
   content: ''; position: absolute; width: clamp(260px, 32vw, 540px); height: 110vh;
   background: url('/botanical-shadow.svg') center / contain no-repeat;
-  opacity: .085; filter: blur(2px); transform-origin: 50% 100%;
+  opacity: var(--botanical-opacity, .085); filter: var(--botanical-filter, blur(2px)); transform-origin: 50% 100%;
   animation: botanical-sway 24s ease-in-out infinite alternate;
 }
 .botanical-background::before { left: -12vw; top: -15vh; rotate: 18deg; }
 .botanical-background::after { right: -12vw; bottom: -22vh; rotate: -160deg; animation-duration: 31s; animation-delay: -11s; }
 @keyframes botanical-sway { from { transform: translate3d(-8px, 0, 0) rotate(-3deg); } to { transform: translate3d(12px, -12px, 0) rotate(3deg); } }
-:root[data-theme="dark"] .botanical-background { display: none; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .botanical-background { display: none; } }
+:root[data-theme="dark"] .botanical-background { --botanical-opacity: .12; --botanical-filter: brightness(1.6) blur(3px); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .botanical-background { --botanical-opacity: .12; --botanical-filter: brightness(1.6) blur(3px); } }
 @media (max-width: 960px) {
   /* Reveal only soft edge shadows; the center remains an opaque reading area. */
   .botanical-background + .shell {
     background: linear-gradient(to right, transparent, var(--bg) 80px, var(--bg) calc(100% - 80px), transparent);
   }
   .botanical-background::before, .botanical-background::after {
-    width: 240px; height: 560px; opacity: .085; filter: blur(2px);
+    width: 240px; height: 560px;
     transform-origin: center; animation-name: botanical-mobile-sway;
   }
   .botanical-background::before { left: -70px; top: 10vh; rotate: 12deg; }
